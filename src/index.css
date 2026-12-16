@@ -1,0 +1,402 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-spatial-white: #FFFFFF;
+    --bg-spatial-yellow: #FFEE9E;
+    --ink-primary: #22110C;
+    --accent-gold: #E5B842;
+    --accent-crimson: #9E141C;
+  }
+
+  html {
+    background-color: #FFFFFF;
+    color: #22110C;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    scroll-behavior: auto;
+  }
+
+  body {
+    overflow-x: hidden;
+    margin: 0;
+    background-color: #FFFFFF;
+  }
+}
+
+.font-editorial {
+  font-family: 'Playfair Display', 'Instrument Serif', Georgia, serif;
+}
+
+.font-serif-display {
+  font-family: 'Instrument Serif', 'Playfair Display', Georgia, serif;
+}
+
+/* Bright visionOS Frosted Pearl Glass Material (80% Rich White / 20% Pale Yellow) */
+.vision-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.90) 0%,
+    rgba(255, 254, 248, 0.84) 75%,
+    rgba(255, 245, 198, 0.78) 100%
+  );
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 0 rgba(255, 236, 158, 0.35),
+    0 24px 55px -16px rgba(150, 122, 32, 0.14),
+    0 10px 24px -10px rgba(180, 145, 45, 0.10);
+}
+
+.vision-glass-deep {
+  background: linear-gradient(
+    155deg,
+    rgba(116, 13, 20, 0.92) 0%,
+    rgba(62, 8, 12, 0.94) 100%
+  );
+  backdrop-filter: blur(34px) saturate(185%);
+  -webkit-backdrop-filter: blur(34px) saturate(185%);
+  border: 1px solid rgba(255, 244, 214, 0.32);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+    0 28px 70px -16px rgba(90, 10, 16, 0.42);
+}
+
+.vision-ornament {
+  background: linear-gradient(
+    180deg,
+    rgba(128, 14, 22, 0.90) 0%,
+    rgba(88, 9, 15, 0.86) 100%
+  );
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 238, 196, 0.35);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.32),
+    0 16px 36px -10px rgba(110, 12, 18, 0.35);
+}
+
+.vision-pill-btn {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(16px);
+}
+
+/* Preserve deep spatial glass styling if user switches Milk Attendance to Dark mode */
+.vision-dark-mode {
+  background: radial-gradient(circle at 20% 10%, rgba(141, 19, 25, 0.35), transparent 55%),
+    linear-gradient(155deg, #16070B 0%, #0C0608 100%);
+  color: #FAF6EE;
+}
+
+.vision-dark-mode .vision-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 250, 245, 0.14) 0%,
+    rgba(255, 248, 240, 0.06) 55%,
+    rgba(126, 18, 24, 0.12) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.34),
+    0 28px 65px -16px rgba(0, 0, 0, 0.58);
+}
+
+/* Unified 80% Rich White + 20% Pale Yellow Bright Theme for all tabs & Attendance Portals */
+.vision-bright-surface {
+  color: #22110C;
+}
+
+.vision-bright-surface .vision-glass,
+.vision-bright-surface .vision-glass-deep,
+.vision-bright-surface .vision-ornament {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(255, 254, 248, 0.86) 76%,
+    rgba(255, 244, 192, 0.80) 100%
+  ) !important;
+  border: 1px solid rgba(235, 205, 110, 0.45) !important;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 1),
+    0 20px 50px -14px rgba(155, 122, 32, 0.15) !important;
+  color: #22110C;
+}
+
+.vision-bright-surface .vision-pill-btn {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 247, 208, 0.85) 100%) !important;
+  border: 1px solid rgba(204, 165, 55, 0.42) !important;
+  color: #22110C !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 4px 12px rgba(150, 118, 28, 0.10) !important;
+}
+
+.vision-bright-surface .text-\[\#FAF6EE\],
+.vision-bright-surface .text-\[\#F5EFE4\],
+.vision-bright-surface .text-\[\#FAF6EE\]\/90,
+.vision-bright-surface .text-\[\#FAF6EE\]\/85,
+.vision-bright-surface .text-\[\#FAF6EE\]\/80,
+.vision-bright-surface .text-\[\#F5EFE4\]\/85,
+.vision-bright-surface .text-\[\#F5EFE4\]\/80 {
+  color: #22110C !important;
+}
+
+.vision-bright-surface .text-\[\#FAF6EE\]\/75,
+.vision-bright-surface .text-\[\#FAF6EE\]\/70,
+.vision-bright-surface .text-\[\#FAF6EE\]\/65,
+.vision-bright-surface .text-\[\#FAF6EE\]\/60,
+.vision-bright-surface .text-\[\#FAF6EE\]\/55,
+.vision-bright-surface .text-\[\#FAF6EE\]\/50,
+.vision-bright-surface .text-\[\#FAF6EE\]\/45,
+.vision-bright-surface .text-\[\#FAF6EE\]\/40 {
+  color: #5C4338 !important;
+}
+
+.vision-bright-surface .text-\[\#F2B830\],
+.vision-bright-surface .text-\[\#FFE396\],
+.vision-bright-surface .text-\[\#FFE08A\] {
+  color: #9A5B06 !important;
+}
+
+.vision-bright-surface .text-emerald-200,
+.vision-bright-surface .text-emerald-300,
+.vision-bright-surface .text-emerald-400 {
+  color: #047857 !important;
+}
+
+.vision-bright-surface .text-amber-100,
+.vision-bright-surface .text-amber-200,
+.vision-bright-surface .text-amber-300 {
+  color: #9A5B06 !important;
+}
+
+.vision-bright-surface .text-indigo-200,
+.vision-bright-surface .text-indigo-300 {
+  color: #4338CA !important;
+}
+
+.vision-bright-surface .text-rose-200,
+.vision-bright-surface .text-rose-300 {
+  color: #BE123C !important;
+}
+
+/* Keep solid high-contrast buttons & active status badges crisp inside bright surfaces */
+.vision-bright-surface button.bg-gradient-to-b,
+.vision-bright-surface button.bg-\[\#8D1319\],
+.vision-bright-surface button.bg-rose-500 {
+  color: #FFFDF8 !important;
+}
+.vision-bright-surface button.bg-emerald-500 {
+  color: #052012 !important;
+}
+.vision-bright-surface button.bg-\[\#F2B830\] {
+  color: #22110C !important;
+}
+
+.vision-bright-surface .bg-black\/30,
+.vision-bright-surface .bg-black\/35,
+.vision-bright-surface .bg-black\/25,
+.vision-bright-surface .bg-black\/20,
+.vision-bright-surface .bg-\[\#1B120F\]\/95,
+.vision-bright-surface .bg-\[\#1B0C10\] {
+  background-color: #FFFDF6 !important;
+  color: #22110C !important;
+  border-color: rgba(204, 165, 55, 0.34) !important;
+}
+
+.vision-bright-surface .bg-white\/10,
+.vision-bright-surface .bg-white\/5,
+.vision-bright-surface .bg-white\/\[0\.03\],
+.vision-bright-surface .bg-white\/\[0\.04\] {
+  background-color: rgba(255, 245, 200, 0.42) !important;
+}
+
+.vision-bright-surface .border-white\/10,
+.vision-bright-surface .border-white\/15,
+.vision-bright-surface .border-white\/20,
+.vision-bright-surface .border-white\/25 {
+  border-color: rgba(196, 158, 52, 0.28) !important;
+}
+
+.vision-bright-surface .divide-white\/10 > :not(:last-child) {
+  border-color: rgba(196, 158, 52, 0.22) !important;
+}
+
+.vision-bright-surface input,
+.vision-bright-surface select,
+.vision-bright-surface option {
+  color: #22110C !important;
+}
+
+.vision-bright-surface select option {
+  background-color: #FFFDF7 !important;
+}
+
+.vision-bright-surface input::placeholder {
+  color: #8C705E !important;
+}
+
+.vision-bright-surface .\[color-scheme\:dark\] {
+  color-scheme: light !important;
+}
+
+.vision-bright-surface .spatial-bar-morning {
+  background: linear-gradient(to top, #9E141C, #D44838) !important;
+}
+
+.vision-bright-surface .spatial-legend-morning {
+  background-color: #9E141C !important;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Milk Pouring into Glass SVG Loading Animation */
+.pour * {
+  transform-box: fill-box;
+}
+.pour .scene {
+  animation: pour-scene 9s linear infinite;
+}
+.pour .lvl {
+  transform: translateY(36px);
+  animation: pour-level 9s infinite;
+}
+.pour .reach {
+  transform-origin: 50% 0;
+  animation: pour-reach 9s ease-in infinite;
+}
+.pour .cut {
+  transform-origin: 50% 100%;
+  animation: pour-cut 9s ease-in infinite;
+}
+.pour .sway {
+  transform-origin: 50% 50%;
+  animation: pour-sway 0.9s ease-in-out infinite alternate;
+}
+.pour .w1 {
+  animation: pour-w1 2.6s linear infinite;
+}
+.pour .w2 {
+  animation: pour-w2 3.8s linear infinite;
+}
+.pour .spl {
+  animation: pour-spl 9s linear infinite;
+}
+.pour .rip {
+  opacity: 0;
+  transform-origin: 50% 50%;
+  animation: pour-rip 1.2s ease-out infinite;
+  animation-delay: var(--d);
+}
+.pour .dr {
+  opacity: 0;
+  animation: pour-dr 0.95s cubic-bezier(0.2, 0.7, 0.4, 1) infinite;
+  animation-delay: var(--d);
+}
+@keyframes pour-scene {
+  0% { opacity: 0; }
+  3% { opacity: 1; }
+  93% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes pour-level {
+  0%, 7% {
+    transform: translateY(218px);
+    animation-timing-function: cubic-bezier(0.3, 0.5, 0.6, 1);
+  }
+  78%, 100% {
+    transform: translateY(36px);
+  }
+}
+@keyframes pour-reach {
+  0% { transform: scaleY(0); }
+  6%, 100% { transform: scaleY(1); }
+}
+@keyframes pour-cut {
+  0%, 78% { transform: scaleY(1); }
+  85%, 100% { transform: scaleY(0); }
+}
+@keyframes pour-sway {
+  to { transform: scaleX(0.8); }
+}
+@keyframes pour-w1 {
+  from { transform: translateX(250px); }
+  to { transform: translateX(50px); }
+}
+@keyframes pour-w2 {
+  from { transform: translateX(-80px); }
+  to { transform: translateX(120px); }
+}
+@keyframes pour-spl {
+  0%, 7% { opacity: 0; }
+  9%, 76% { opacity: 1; }
+  82%, 100% { opacity: 0; }
+}
+@keyframes pour-rip {
+  0% { transform: scale(0.15); opacity: 0.9; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+@keyframes pour-dr {
+  0% { transform: translate(0, 0) scale(1); opacity: 0; }
+  10% { opacity: 1; }
+  45% {
+    transform: translate(calc(var(--x) * 0.55), calc(var(--h) * -1px));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  100% { transform: translate(var(--x), 12px) scale(0.6); opacity: 0; }
+}
+
+/* Subtle bright spatial 3D floor grid */
+.spatial-horizon-grid {
+  background-image:
+    linear-gradient(to right, rgba(212, 174, 62, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(212, 174, 62, 0.12) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: perspective(700px) rotateX(68deg);
+  transform-origin: center top;
+  mask-image: radial-gradient(ellipse at 50% 25%, black 15%, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 25%, black 15%, transparent 72%);
+}
+
+/* Subtle film grain overlay */
+.grain-overlay {
+  background-image: radial-gradient(rgba(195, 160, 48, 0.04) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(1.2deg);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 5.5s ease-in-out infinite;
+}
+
+@keyframes orbDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(24px, -28px, 0) scale(1.06);
+  }
+}
+
+.animate-orb-drift {
+  animation: orbDrift 14s ease-in-out infinite;
+}
