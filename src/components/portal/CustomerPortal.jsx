@@ -142,11 +142,10 @@ export default function CustomerPortal({
             </div>
 
             <span
-              className={`self-start rounded-full px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] sm:self-auto ${
-                member.active
+              className={`self-start rounded-full px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] sm:self-auto ${member.active
                   ? 'bg-[#F5EFE4] text-[#7E1218]'
                   : 'bg-[#F2B830] text-[#1C130E]'
-              }`}
+                }`}
             >
               {member.active ? 'Status: Active' : 'Status: Paused'}
             </span>
@@ -252,28 +251,27 @@ export default function CustomerPortal({
                   st === 'delivered'
                     ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
                     : st === 'paused'
-                    ? 'bg-amber-400/20 border-amber-300/50 text-amber-200'
-                    : st === 'absent'
-                    ? 'bg-rose-500/20 border-rose-400/50 text-rose-200'
-                    : 'bg-white/5 border-white/10 text-[#FAF6EE]/55';
+                      ? 'bg-amber-400/20 border-amber-300/50 text-amber-200'
+                      : st === 'absent'
+                        ? 'bg-rose-500/20 border-rose-400/50 text-rose-200'
+                        : 'bg-white/5 border-white/10 text-[#FAF6EE]/55';
 
                 return (
                   <button
                     key={d.dateKey}
                     onClick={() => setSelectedDayKey(d.dateKey)}
-                    className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border py-2.5 text-xs font-bold transition ${cls} ${
-                      isSelected ? 'ring-2 ring-[#F2B830]' : ''
-                    }`}
+                    className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border py-2.5 text-xs font-bold transition ${cls} ${isSelected ? 'ring-2 ring-[#F2B830]' : ''
+                      }`}
                   >
                     <span>{d.day}</span>
                     <span className="mt-0.5 text-[9px] font-semibold">
                       {st === 'delivered'
                         ? `${rec.milkLitres}L${(rec.gheePackets ?? rec.gheeJars) ? '+G' : ''}`
                         : st === 'paused'
-                        ? 'Paused'
-                        : st === 'absent'
-                        ? 'Missed'
-                        : '—'}
+                          ? 'Paused'
+                          : st === 'absent'
+                            ? 'Missed'
+                            : '—'}
                     </span>
                   </button>
                 );
@@ -332,13 +330,12 @@ export default function CustomerPortal({
 
                     <div className="text-right">
                       <span
-                        className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                          rec.status === 'delivered'
+                        className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${rec.status === 'delivered'
                             ? 'bg-emerald-500/20 text-emerald-300'
                             : rec.status === 'paused'
-                            ? 'bg-amber-400/20 text-amber-200'
-                            : 'bg-rose-500/20 text-rose-200'
-                        }`}
+                              ? 'bg-amber-400/20 text-amber-200'
+                              : 'bg-rose-500/20 text-rose-200'
+                          }`}
                       >
                         {rec.status}
                       </span>
