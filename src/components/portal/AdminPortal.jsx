@@ -60,7 +60,7 @@ export default function AdminPortal({
   const [newName, setNewName] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [newRoute, setNewRoute] = useState('Dawn Route A');
-  const [newMilkIdx, setNewMilkIdx] = useState(1);
+  const [newMilkIdx, setNewMilkIdx] = useState(2);
   const [newGheeIdx, setNewGheeIdx] = useState(0);
   const [newPin, setNewPin] = useState('');
 
@@ -115,7 +115,7 @@ export default function AdminPortal({
 
   const handleCreateMember = async (e) => {
     e.preventDefault();
-    const milkOpt = MILK_PLAN_OPTIONS[newMilkIdx] || MILK_PLAN_OPTIONS[1];
+    const milkOpt = MILK_PLAN_OPTIONS[newMilkIdx] || MILK_PLAN_OPTIONS[2] || MILK_PLAN_OPTIONS[0];
     const gheeOpt = GHEE_PLAN_OPTIONS[newGheeIdx] || GHEE_PLAN_OPTIONS[0];
     const cleanPhone = sanitizePhone(newPhone);
     const autoPin = newPin.trim() || cleanPhone.slice(-4);
@@ -142,7 +142,7 @@ export default function AdminPortal({
     setNewName('');
     setNewPhone('');
     setNewRoute('Dawn Route A');
-    setNewMilkIdx(1);
+    setNewMilkIdx(2);
     setNewGheeIdx(0);
     setNewPin('');
     setShowAddModal(false);
@@ -767,7 +767,11 @@ export default function AdminPortal({
                   </label>
                   <div className="mt-1 flex gap-2">
                     <select
-                      value={editingMember.gheePlan}
+                      value={
+                        editingMember.gheePlan === '1 LITRE / Month'
+                          ? '1000 ML / Month'
+                          : editingMember.gheePlan
+                      }
                       onChange={(e) =>
                         onUpdateMember(editingMember.id, { gheePlan: e.target.value })
                       }

@@ -295,10 +295,10 @@ function buildInitialDb() {
 
 function buildInitialPortalDb() {
   const members = [
-    { id: 'SD-101', name: 'Ramesh Naidu', phone: '9848011223', route: 'Dawn Route A · Benz Circle', milkPlan: '1 LITRE / Day', milkLitres: 1, milkRate: 95, gheePlan: '500 ML / Month', active: true, joinedAt: '2026-08-14' },
-    { id: 'SD-102', name: 'Lakshmi Devi', phone: '9848044556', route: 'Dawn Route A · Mogalrajpuram', milkPlan: '2 LITRES / Day', milkLitres: 2, milkRate: 185, gheePlan: '1 LITRE / Month', active: true, joinedAt: '2026-09-02' },
-    { id: 'SD-103', name: 'Srinivas Rao', phone: '9848077889', route: 'Dawn Route B · Patamata', milkPlan: '500 ML / Day', milkLitres: 0.5, milkRate: 50, gheePlan: '250 ML / Month', active: true, joinedAt: '2026-10-11' },
-    { id: 'SD-104', name: 'Padmavathi Garu', phone: '9848099001', route: 'Dawn Route B · Governorpet', milkPlan: '1 LITRE / Day', milkLitres: 1, milkRate: 95, gheePlan: 'None', active: true, joinedAt: '2026-11-05' },
+    { id: 'SD-101', name: 'Ramesh Naidu', phone: '9848011223', route: 'Dawn Route A · Benz Circle', milkPlan: '1 LITRE / Day', milkLitres: 1, milkRate: 90, gheePlan: '500 ML / Month', active: true, joinedAt: '2026-08-14' },
+    { id: 'SD-102', name: 'Lakshmi Devi', phone: '9848044556', route: 'Dawn Route A · Mogalrajpuram', milkPlan: '2 LITRES / Day', milkLitres: 2, milkRate: 180, gheePlan: '1000 ML / Month', active: true, joinedAt: '2026-09-02' },
+    { id: 'SD-103', name: 'Srinivas Rao', phone: '9848077889', route: 'Dawn Route B · Patamata', milkPlan: '500 ML / Day', milkLitres: 0.5, milkRate: 45, gheePlan: '250 ML / Month', active: true, joinedAt: '2026-10-11' },
+    { id: 'SD-104', name: 'Padmavathi Garu', phone: '9848099001', route: 'Dawn Route B · Governorpet', milkPlan: '1 LITRE / Day', milkLitres: 1, milkRate: 90, gheePlan: 'None', active: true, joinedAt: '2026-11-05' },
   ];
 
   const today = new Date();
@@ -946,7 +946,7 @@ export function createMilkAttendanceHandler() {
           route: sanitizeText(body.route || 'Dawn Route A', 120),
           milkPlan: sanitizeText(body.milkPlan || '1 LITRE / Day', 40),
           milkLitres,
-          milkRate: Math.min(10000, Math.max(0, Number(body.milkRate ?? 95) || 0)),
+          milkRate: Math.min(10000, Math.max(0, Number(body.milkRate ?? 90) || 0)),
           gheePlan: sanitizeText(body.gheePlan || 'None', 40),
           active: body.active !== false,
           joinedAt: sanitizeText(body.joinedAt, 20) || toDateKey(new Date()),

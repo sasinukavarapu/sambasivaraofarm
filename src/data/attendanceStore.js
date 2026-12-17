@@ -5,17 +5,21 @@ const STORAGE_KEY = 'sambasiva_dairy_attendance_v2';
 const SESSION_KEY = 'sambasiva_dairy_session_v1';
 
 export const MILK_PLAN_OPTIONS = [
-  { label: '500 ML / Day', litres: 0.5, ratePerDay: 50 },
-  { label: '1 LITRE / Day', litres: 1, ratePerDay: 95 },
-  { label: '2 LITRES / Day', litres: 2, ratePerDay: 185 },
+  { label: '500 ML / Day', litres: 0.5, ratePerDay: 45 },
+  { label: '750 ML / Day', litres: 0.75, ratePerDay: 68 },
+  { label: '1 LITRE / Day', litres: 1, ratePerDay: 90 },
+  { label: '1.25 LITRES / Day', litres: 1.25, ratePerDay: 113 },
+  { label: '1.5 LITRES / Day', litres: 1.5, ratePerDay: 135 },
+  { label: '2 LITRES / Day', litres: 2, ratePerDay: 180 },
   { label: 'No Milk Plan', litres: 0, ratePerDay: 0 },
 ];
 
 export const GHEE_PLAN_OPTIONS = [
   { label: 'None', price: 0 },
-  { label: '250 ML / Month', price: 420 },
-  { label: '500 ML / Month', price: 790 },
-  { label: '1 LITRE / Month', price: 1520 },
+  { label: '250 ML / Month', price: 250 },
+  { label: '500 ML / Month', price: 500 },
+  { label: '750 ML / Month', price: 750 },
+  { label: '1000 ML / Month', price: 1000 },
 ];
 
 export function toDateKey(date = new Date()) {
@@ -128,7 +132,7 @@ const INITIAL_MEMBERS = [
     route: 'Dawn Route A · Benz Circle',
     milkPlan: '1 LITRE / Day',
     milkLitres: 1,
-    milkRate: 95,
+    milkRate: 90,
     gheePlan: '500 ML / Month',
     active: true,
     joinedAt: '2026-08-14',
@@ -140,8 +144,8 @@ const INITIAL_MEMBERS = [
     route: 'Dawn Route A · Mogalrajpuram',
     milkPlan: '2 LITRES / Day',
     milkLitres: 2,
-    milkRate: 185,
-    gheePlan: '1 LITRE / Month',
+    milkRate: 180,
+    gheePlan: '1000 ML / Month',
     active: true,
     joinedAt: '2026-09-02',
   },
@@ -152,7 +156,7 @@ const INITIAL_MEMBERS = [
     route: 'Dawn Route B · Patamata',
     milkPlan: '500 ML / Day',
     milkLitres: 0.5,
-    milkRate: 50,
+    milkRate: 45,
     gheePlan: '250 ML / Month',
     active: true,
     joinedAt: '2026-10-11',
@@ -164,7 +168,7 @@ const INITIAL_MEMBERS = [
     route: 'Dawn Route B · Governorpet',
     milkPlan: '1 LITRE / Day',
     milkLitres: 1,
-    milkRate: 95,
+    milkRate: 90,
     gheePlan: 'None',
     active: true,
     joinedAt: '2026-11-05',

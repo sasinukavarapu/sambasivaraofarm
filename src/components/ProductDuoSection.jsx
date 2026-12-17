@@ -195,7 +195,11 @@ function ProductCard({ product, onAddToCart, isGhee }) {
           </p>
 
           {/* Size / Price Selector */}
-          <div className="mt-6 grid grid-cols-3 gap-2.5">
+          <div
+            className={`mt-6 grid gap-2.5 ${
+              product.variants.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'
+            }`}
+          >
             {product.variants.map((v, idx) => {
               const active = idx === variantIdx;
               return (

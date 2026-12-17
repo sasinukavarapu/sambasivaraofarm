@@ -55,7 +55,11 @@ export default function CustomerPortal({
       }
     });
 
-    const gheeOption = GHEE_PLAN_OPTIONS.find((g) => g.label === member.gheePlan);
+    const gheeOption = GHEE_PLAN_OPTIONS.find(
+      (g) =>
+        g.label === member.gheePlan ||
+        (member.gheePlan === '1 LITRE / Month' && g.label === '1000 ML / Month')
+    );
     const gheeUnitPrice = gheeOption?.price || 0;
     const milkCost =
       member.milkLitres > 0
