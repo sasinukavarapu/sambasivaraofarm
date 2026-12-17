@@ -239,3 +239,108 @@ export async function updateModuleSettings(sessionData, settingsPatch) {
   );
   return res.settings;
 }
+
+export async function fetchPortalState(sessionData) {
+  if (!sessionData?.token) {
+    const err = new Error('Authentication required.');
+    err.status = 401;
+    throw err;
+  }
+  return apiRequest('/portal/state', { method: 'GET' }, sessionData.token);
+}
+
+export async function createPortalMember(sessionData, memberPayload, rawPin) {
+  assertAdminSession(sessionData);
+  const cleanPayload = {
+    id: sanitizeText(memberPayload.id, 30),
+    name: sanitizeText(memberPayload.name, 80),
+    phone: sanitizePhone(memberPayload.phone || ''),
+    route: sanitizeText(memberPayload.route || 'Dawn Route A', 120),
+    milkPlan: sanitizeText(memberPayload.milkPlan || '1 LITRE / Day', 40),
+    milkLitres: sanitizeNumber(memberPayload.milkLitres, { min: 0, max: 100 }),
+    milkRate: sanitizeNumber(memberPayload.milkRate, { min: 0, max: 10000, decimals: 0 }),
+    gheePlan: sanitizeText(memberPayload.gheePlan || 'None', 40),
+    active: memberPayload.active !== false,
+    joinedAt: sanitizeText(memberPayload.joinedAt || '', 20),
+    ...(rawPin ? { pin: String(rawPin).slice(0, 32) } : {}),
+  };
+  return apiRequest(
+    '/portal/members',
+    { method: 'POST', body: JSON.stringify(cleanPayload) },
+    sessionData.token
+  );
+}
+
+export async function updatePortalMember(sessionData, memberId, patch) {
+  assertAdminSession(sessionData);
+  const cleanPatch = {
+    ...(patch.name !== undefined ? { name: sanitizeText(patch.name, 80) } : {}),
+    ...(patch.phone !== undefined ? { phone: sanitizePhone(patch.phone) } : {}),
+    ...(patch.route !== undefined ? { route: sanitizeText(patch.route, 120) } : {}),
+    ...(patch.milkPlan !== undefined ? { milkPlan: sanitizeText(patch.milkPlan, 40) } : {}),
+    ...(patch.milkLitres !== undefined
+      ? { milkLitres: sanitizeNumber(patch.milkLitres, { min: 0, max: 100 }) }
+      : {}),
+    ...(patch.milkRate !== undefined
+      ? { milkRate: sanitizeNumber(patch.milkRate, { min: 0, max: 10000, decimals: 0 }) }
+      : {}),
+    ...(patch.gheePlan !== undefined ? { gheePlan: sanitizeText(patch.gheePlan, 40) } : {}),
+    ...(patch.active !== undefined ? { active: Boolean(patch.active) } : {}),
+    ...(patch.pin && String(patch.pin).trim().length >= 4
+      ? { pin: String(patch.pin).trim().slice(0, 32) }
+      : {}),
+  };
+  if (Object.keys(cleanPatch).length === 0) return null;
+  return apiRequest(
+    `/portal/members/${encodeURIComponent(memberId)}`,
+    { method: 'PUT', body: JSON.stringify(cleanPatch) },
+    sessionData.token
+  );
+}
+
+export async function deletePortalMember(sessionData, memberId) {
+  assertAdminSession(sessionData);
+  return apiRequest(
+    `/portal/members/${encodeURIComponent(memberId)}`,
+    { method: 'DELETE' },
+    sessionData.token
+  );
+}
+
+export async function upsertPortalAttendance(sessionData, memberId, dateKey, record) {
+  assertAdminSession(sessionData);
+  const cleanRecord = {
+    status: ['delivered', 'paused', 'absent'].includes(record?.status) ? record.status : 'delivered',
+    milkLitres: sanitizeNumber(record?.milkLitres, { min: 0, max: 100 }),
+    gheePackets: sanitizeNumber(record?.gheePackets ?? record?.gheeJars ?? 0, {
+      min: 0,
+      max: 50,
+      decimals: 0,
+    }),
+    note: sanitizeText(record?.note || '', 240),
+  };
+  return apiRequest(
+    '/portal/attendance',
+    {
+      method: 'PUT',
+      body: JSON.stringify({
+        memberId: sanitizeText(memberId, 30),
+        dateKey: sanitizeText(dateKey, 12),
+        record: cleanRecord,
+      }),
+    },
+    sessionData.token
+  );
+}
+
+export async function markAllPortalDelivered(sessionData, dateKey) {
+  assertAdminSession(sessionData);
+  return apiRequest(
+    '/portal/attendance/mark-all',
+    {
+      method: 'POST',
+      body: JSON.stringify({ dateKey: sanitizeText(dateKey, 12) }),
+    },
+    sessionData.token
+  );
+}

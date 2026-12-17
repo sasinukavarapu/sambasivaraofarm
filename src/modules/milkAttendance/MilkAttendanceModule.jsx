@@ -87,6 +87,12 @@ export default function MilkAttendanceModule({ onBackToStore }) {
       try {
         const nextDb = await fetchMilkState(activeSession);
         setDb(nextDb);
+        if (nextDb?.storageMode === 'ephemeral-tmp') {
+          notify(
+            'error',
+            'Temporary Vercel /tmp storage active: connect Upstash Redis (KV_REST_API_URL) in Vercel Storage to save permanently.'
+          );
+        }
       } catch (err) {
         notify('error', err.message || 'Could not load milk attendance data');
       } finally {

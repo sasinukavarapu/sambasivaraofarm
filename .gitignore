@@ -4,9 +4,12 @@ dist/
 dist-ssr/
 *.local
 
+# Vercel CLI
+.vercel
+
 # Environment Secrets & API Keys
 .env
-.env.*
+.env*
 !.env.example
 
 # Server Database & Runtime Keys

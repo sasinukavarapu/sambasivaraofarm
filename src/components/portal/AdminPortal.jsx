@@ -137,7 +137,7 @@ export default function AdminPortal({
       joinedAt: toDateKey(new Date()),
     };
 
-    onAddMember(member);
+    onAddMember(member, autoPin);
     setNewlyCreatedBanner({ ...member, pin: 'Configured securely (hashed)' });
     setNewName('');
     setNewPhone('');
@@ -725,7 +725,8 @@ export default function AdminPortal({
                     />
                     <input
                       type="text"
-                      value={editingMember.pin}
+                      value={editingMember.pin || ''}
+                      placeholder="New PIN"
                       onChange={(e) =>
                         onUpdateMember(editingMember.id, { pin: e.target.value })
                       }
