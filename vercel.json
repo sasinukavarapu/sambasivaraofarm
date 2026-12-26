@@ -6,11 +6,11 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/api/milk-attendance/(.*)",
-      "destination": "/api/milk-attendance?__route=/$1"
+      "source": "/api/milk-attendance/:path*",
+      "destination": "/api/milk-attendance?__route=/:path*"
     },
     {
-      "source": "/((?!api/).*)",
+      "source": "/((?!api/|assets/|videos/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ],

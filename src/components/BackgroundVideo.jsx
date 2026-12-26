@@ -16,6 +16,8 @@ export default function BackgroundVideo({
   useEffect(() => {
     const el = videoRef.current;
     if (!el) return;
+    el.defaultMuted = true;
+    el.muted = true;
     el.playbackRate = playbackRate;
     if (active) {
       el.play().catch(() => {});

@@ -4,6 +4,7 @@ import { ArrowLeft, Eye, EyeOff, Lock, ShieldCheck, UserCheck } from 'lucide-rea
 import { authenticateUser } from '../../data/attendanceStore';
 import { sanitizeIdentifier } from '../../utils/sanitize';
 import SpatialGlassCard from '../SpatialGlassCard';
+import { assetUrl } from '../../utils/assetUrl';
 
 export default function SignInPage({ members, onSignIn, onBackToStore }) {
   const [role, setRole] = useState('customer');
@@ -57,7 +58,7 @@ export default function SignInPage({ members, onSignIn, onBackToStore }) {
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-[#F2B830]/75 bg-[#8D1319] shadow-sm">
               <img
-                src="/assets/sambasiva-icon.jpg"
+                src={assetUrl('assets/sambasiva-icon.jpg')}
                 alt="Sambasiva Dairy"
                 className="h-full w-full object-cover object-top"
               />

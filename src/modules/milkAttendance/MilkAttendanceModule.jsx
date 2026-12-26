@@ -26,6 +26,7 @@ import MonthlyReportsPage from './pages/MonthlyReportsPage';
 import CollectionHistoryPage from './pages/CollectionHistoryPage';
 import SettingsPage from './pages/SettingsPage';
 import ModuleLoginScreen from './pages/ModuleLoginScreen';
+import { assetUrl } from '../../utils/assetUrl';
 import {
   clearAttendanceDay,
   createCustomer,
@@ -265,7 +266,7 @@ export default function MilkAttendanceModule({ onBackToStore }) {
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-3">
               <img
-                src="/assets/sambasiva-icon.jpg"
+                src={assetUrl('assets/sambasiva-icon.jpg')}
                 alt="Sambasiva Dairy"
                 className="h-10 w-10 shrink-0 rounded-full border-2 border-[#F2B830]/75 object-cover object-top shadow-sm"
               />

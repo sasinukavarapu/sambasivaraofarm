@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CalendarCheck, Menu, ShoppingBag, X } from 'lucide-react';
+import { assetUrl } from '../utils/assetUrl';
 
 export default function Navbar({
   cartCount,
@@ -26,7 +27,7 @@ export default function Navbar({
         >
           <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-[#F2B830]/75 bg-[#8D1319]/80 shadow-md transition-transform duration-300 group-hover:scale-105 sm:h-10 sm:w-10">
             <img
-              src="/assets/sambasiva-icon.jpg"
+              src={assetUrl('assets/sambasiva-icon.jpg')}
               alt="Sambasiva Dairy"
               className="h-full w-full object-cover object-top"
             />

@@ -5,6 +5,7 @@ import { PROCESS_STEPS, PRODUCTS } from '../data/products';
 import DairyProcessCanvas from './DairyProcessCanvas';
 import BackgroundVideo from './BackgroundVideo';
 import SpatialGlassCard from './SpatialGlassCard';
+import { assetUrl } from '../utils/assetUrl';
 
 /**
  * Artisanal hammered brass katori bowl & ladle dripping golden ghee (shown alongside Ghee Jar in Step 4).
@@ -128,25 +129,25 @@ export default function ProcessStorySection({ onAddToCart, selectedProduct, onSe
         {/* Step-matched Realistic Animated Background Videos */}
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
           <BackgroundVideo
-            src="/videos/milk-pour.mp4"
+            src={assetUrl('videos/milk-pour.mp4')}
             active={activeStep === 0 || (activeStep === 3 && selectedProduct === 'milk')}
             playbackRate={0.78}
             className="absolute inset-0 opacity-35 mix-blend-screen saturate-50 contrast-110"
           />
           <BackgroundVideo
-            src="/videos/milk-swirl.mp4"
+            src={assetUrl('videos/milk-swirl.mp4')}
             active={activeStep === 1}
             playbackRate={0.75}
             className="absolute inset-0 opacity-35 mix-blend-screen saturate-50 contrast-110"
           />
           <BackgroundVideo
-            src="/videos/ghee-bubbles.mp4"
+            src={assetUrl('videos/ghee-bubbles.mp4')}
             active={activeStep === 2}
             playbackRate={0.85}
             className="absolute inset-0 opacity-40 mix-blend-screen saturate-125 contrast-115"
           />
           <BackgroundVideo
-            src="/videos/golden-drizzle.mp4"
+            src={assetUrl('videos/golden-drizzle.mp4')}
             active={activeStep === 3 && selectedProduct === 'ghee'}
             playbackRate={0.75}
             className="absolute inset-0 opacity-35 mix-blend-screen saturate-125 contrast-110"
@@ -179,7 +180,7 @@ export default function ProcessStorySection({ onAddToCart, selectedProduct, onSe
           }}
         >
           <img
-            src="/assets/milk-splash.png"
+            src={assetUrl('assets/milk-splash.png')}
             alt="Fresh raw buffalo milk splashes"
             className="animate-float-slow max-h-[62vh] w-[min(82vw,680px)] object-contain drop-shadow-[0_30px_50px_rgba(30,2,4,0.45)] select-none"
           />
@@ -350,7 +351,7 @@ export default function ProcessStorySection({ onAddToCart, selectedProduct, onSe
                   </div>
                 ) : (
                   <img
-                    src="/assets/milk-splash.png"
+                    src={assetUrl('assets/milk-splash.png')}
                     alt="Pure buffalo milk splash"
                     className="animate-float-slow max-h-[240px] w-auto object-contain drop-shadow-[0_24px_32px_rgba(25,4,6,0.5)]"
                   />

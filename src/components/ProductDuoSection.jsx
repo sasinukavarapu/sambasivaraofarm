@@ -4,6 +4,7 @@ import { Check, Minus, Plus, Sparkles } from 'lucide-react';
 import { PRODUCTS } from '../data/products';
 import BackgroundVideo from './BackgroundVideo';
 import SpatialGlassCard from './SpatialGlassCard';
+import { assetUrl } from '../utils/assetUrl';
 
 function StudioMilkPacketCardVisual() {
   return (
@@ -159,7 +160,7 @@ function ProductCard({ product, onAddToCart, isGhee }) {
         <div className="relative mb-8 flex h-[270px] items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-[#2A060A]/80 p-6 shadow-inner">
           <div className="pointer-events-none absolute inset-0 opacity-40">
             <BackgroundVideo
-              src={isGhee ? '/videos/golden-drizzle.mp4' : '/videos/milk-pour.mp4'}
+              src={assetUrl(isGhee ? 'videos/golden-drizzle.mp4' : 'videos/milk-pour.mp4')}
               playbackRate={0.78}
               className="mix-blend-screen saturate-110"
             />

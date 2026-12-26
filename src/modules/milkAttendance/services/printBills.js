@@ -1,5 +1,6 @@
 import { sanitizeText } from '../../../utils/sanitize';
 import { formatINR } from './milkPricing';
+import { assetUrl } from '../../../utils/assetUrl';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -51,7 +52,9 @@ export function printCustomerBills({
       const safeRoute = escapeHtml(sanitizeText(cust.route || '', 120));
 
       const logoUrl =
-        typeof window !== 'undefined' ? `${window.location.origin}/assets/sambasiva-icon.jpg` : '';
+        typeof window !== 'undefined'
+          ? new URL(assetUrl('assets/sambasiva-icon.jpg'), window.location.href).href
+          : '';
       return `
         <section class="bill">
           <div class="header">

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, useMotionValue, useScroll, useSpring, useTransform } from 'framer-motion';
 import { RotateCcw, Sparkles } from 'lucide-react';
 import BackgroundVideo from './BackgroundVideo';
+import { assetUrl } from '../utils/assetUrl';
 
 /**
  * Studio-lit golden Bilona Ghee stand-up foil packet sized to sit boldly inside the tub.
@@ -504,7 +505,7 @@ export default function HeroCrateSection({ onExploreProcess }) {
         }}
       >
         <BackgroundVideo
-          src="/videos/milk-pour.mp4"
+          src={assetUrl('videos/milk-pour.mp4')}
           playbackRate={0.75}
           className="scale-105 mix-blend-soft-light brightness-125 saturate-75"
         />
@@ -565,7 +566,7 @@ export default function HeroCrateSection({ onExploreProcess }) {
           >
             {/* Back/Interior Crate Layer */}
             <img
-              src="/assets/crate.png"
+              src={assetUrl('assets/crate.png')}
               alt="Sambasiva Dairy terracotta dairy tub"
               loading="eager"
               decoding="sync"
@@ -646,7 +647,7 @@ export default function HeroCrateSection({ onExploreProcess }) {
 
             {/* Front Slatted Tub Wall Overlay */}
             <img
-              src="/assets/crate.png"
+              src={assetUrl('assets/crate.png')}
               alt=""
               aria-hidden="true"
               loading="eager"

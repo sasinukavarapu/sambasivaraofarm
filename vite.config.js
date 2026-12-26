@@ -43,6 +43,7 @@ function securityHeadersPlugin() {
 }
 
 export default defineConfig({
+  base: './',
   plugins: [react(), tailwindcss(), securityHeadersPlugin()],
   build: {
     sourcemap: false,

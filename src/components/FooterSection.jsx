@@ -1,5 +1,6 @@
 import React from 'react';
 import BackgroundVideo from './BackgroundVideo';
+import { assetUrl } from '../utils/assetUrl';
 
 export default function FooterSection({ onScrollTo, onOpenPortal, onOpenMilkAttendance }) {
   return (
@@ -11,7 +12,7 @@ export default function FooterSection({ onScrollTo, onOpenPortal, onOpenMilkAtte
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-[#F2B830]/75 bg-[#8D1319] shadow-md">
                 <img
-                  src="/assets/sambasiva-icon.jpg"
+                  src={assetUrl('assets/sambasiva-icon.jpg')}
                   alt="Sambasiva Dairy"
                   className="h-full w-full object-cover object-top"
                 />
@@ -119,7 +120,7 @@ export default function FooterSection({ onScrollTo, onOpenPortal, onOpenMilkAtte
         <div className="relative h-28 w-full overflow-hidden border-t border-white/15 bg-gradient-to-r from-[#5A0A0F]/80 via-[#8D1319]/80 to-[#5A0A0F]/80">
           <div className="pointer-events-none absolute inset-0 opacity-35">
             <BackgroundVideo
-              src="/videos/golden-drizzle.mp4"
+              src={assetUrl('videos/golden-drizzle.mp4')}
               playbackRate={0.75}
               className="mix-blend-screen"
             />
