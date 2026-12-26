@@ -20,7 +20,8 @@ import {
 } from '../components/SpatialCharts';
 import { formatINR, formatLitres, toDateKey } from '../services/milkPricing';
 
-export default function DashboardPage({ db, onNavigateTab }) {
+export default function DashboardPage({ db, customerId = null, onNavigateTab }) {
+  const isCustomerScoped = Boolean(customerId);
   const todayKey = toDateKey(new Date());
   const currentMonthPrefix = todayKey.slice(0, 7);
 
@@ -142,16 +143,20 @@ export default function DashboardPage({ db, onNavigateTab }) {
     };
   }, [db, todayKey, currentMonthPrefix]);
 
-  const kpis = [
+  const allKpis = [
+    ...(!isCustomerScoped
+      ? [
+          {
+            label: 'Total Customers',
+            value: metrics.totalCustomers,
+            decimals: 0,
+            sub: `${metrics.activeCount} active accounts`,
+            icon: Users,
+          },
+        ]
+      : []),
     {
-      label: 'Total Customers',
-      value: metrics.totalCustomers,
-      decimals: 0,
-      sub: `${metrics.activeCount} active accounts`,
-      icon: Users,
-    },
-    {
-      label: "Today's Milk Collection",
+      label: isCustomerScoped ? "Today's Milk" : "Today's Milk Collection",
       value: metrics.todayTotalL,
       decimals: 2,
       suffix: ' L',
@@ -159,7 +164,7 @@ export default function DashboardPage({ db, onNavigateTab }) {
       icon: Droplets,
     },
     {
-      label: "Today's Milk Amount",
+      label: isCustomerScoped ? "Today's Amount" : "Today's Milk Amount",
       value: metrics.todayTotalAmt,
       decimals: 0,
       prefix: '₹',
@@ -170,7 +175,7 @@ export default function DashboardPage({ db, onNavigateTab }) {
       label: 'Morning Attendance',
       value: metrics.morningPresent,
       decimals: 0,
-      suffix: ` / ${metrics.activeCount}`,
+      suffix: isCustomerScoped ? '' : ` / ${metrics.activeCount}`,
       sub: `${formatLitres(metrics.todayMorningL)} collected`,
       icon: Sun,
     },
@@ -178,12 +183,12 @@ export default function DashboardPage({ db, onNavigateTab }) {
       label: 'Evening Attendance',
       value: metrics.eveningPresent,
       decimals: 0,
-      suffix: ` / ${metrics.activeCount}`,
+      suffix: isCustomerScoped ? '' : ` / ${metrics.activeCount}`,
       sub: `${formatLitres(metrics.todayEveningL)} collected`,
       icon: Moon,
     },
     {
-      label: 'Monthly Milk Collection',
+      label: isCustomerScoped ? 'My Monthly Milk' : 'Monthly Milk Collection',
       value: metrics.monthlyL,
       decimals: 1,
       suffix: ' L',
@@ -191,7 +196,7 @@ export default function DashboardPage({ db, onNavigateTab }) {
       icon: CalendarCheck,
     },
     {
-      label: 'Monthly Revenue',
+      label: isCustomerScoped ? 'My Monthly Bill' : 'Monthly Revenue',
       value: metrics.monthlyRev,
       decimals: 0,
       prefix: '₹',
@@ -204,9 +209,10 @@ export default function DashboardPage({ db, onNavigateTab }) {
       decimals: 0,
       sub: metrics.pendingEntries === 0 ? 'All sessions marked' : 'Unmarked today sessions',
       icon: AlertCircle,
-      action: () => onNavigateTab('daily'),
+      ...(isCustomerScoped ? {} : { action: () => onNavigateTab('daily') }),
     },
   ];
+  const kpis = allKpis;
 
   return (
     <div className="space-y-7">
@@ -215,28 +221,43 @@ export default function DashboardPage({ db, onNavigateTab }) {
         <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-12">
           <div className="md:col-span-8">
             <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#F2B830]">
-              Live Spatial Overview · {todayKey}
+              {isCustomerScoped
+                ? `My Milk Account · ${customerId} · ${todayKey}`
+                : `Live Spatial Overview · ${todayKey}`}
             </p>
             <h2 className="mt-2 font-editorial text-3xl font-bold text-[#FAF6EE] sm:text-4xl">
-              Collection &amp; Attendance Telemetry
+              {isCustomerScoped
+                ? `${db.customers?.[0]?.name || 'Customer'} · Milk Passbook`
+                : 'Collection & Attendance Telemetry'}
             </h2>
             <p className="mt-2 max-w-xl text-sm text-[#FAF6EE]/75">
-              Real-time morning and evening milk collection metrics synchronized with your
-              persistent Sambasiva Dairy database.
+              {isCustomerScoped
+                ? 'Your personal morning and evening milk deliveries, quantities, and monthly bill — strictly scoped to your Customer ID.'
+                : 'Real-time morning and evening milk collection metrics synchronized with your persistent Sambasiva Dairy database.'}
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <button
-                onClick={() => onNavigateTab('daily')}
-                className="cursor-pointer rounded-full border border-[#F2B830]/40 bg-gradient-to-b from-[#B31922] to-[#7E1218] px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#FAF6EE] shadow-md transition hover:scale-[1.03]"
-              >
-                Open Daily Attendance
-              </button>
+              {!isCustomerScoped && (
+                <button
+                  onClick={() => onNavigateTab('daily')}
+                  className="cursor-pointer rounded-full border border-[#F2B830]/40 bg-gradient-to-b from-[#B31922] to-[#7E1218] px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#FAF6EE] shadow-md transition hover:scale-[1.03]"
+                >
+                  Open Daily Attendance
+                </button>
+              )}
               <button
                 onClick={() => onNavigateTab('reports')}
                 className="vision-pill-btn cursor-pointer rounded-full px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#FAF6EE] transition hover:bg-white/25"
               >
-                Monthly Reports
+                {isCustomerScoped ? 'My Monthly Report' : 'Monthly Reports'}
               </button>
+              {isCustomerScoped && (
+                <button
+                  onClick={() => onNavigateTab('history')}
+                  className="vision-pill-btn cursor-pointer rounded-full px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#FAF6EE] transition hover:bg-white/25"
+                >
+                  My Delivery History
+                </button>
+              )}
             </div>
           </div>
 
@@ -285,7 +306,7 @@ export default function DashboardPage({ db, onNavigateTab }) {
         <DailyCollectionChart daysData={metrics.daysData} />
         <MonthlyRevenueChart daysData={metrics.daysData} />
         <WeeklyCollectionChart weeklyData={metrics.weeks} />
-        <CustomerConsumptionChart customerTotals={metrics.customerTotals} />
+        {!isCustomerScoped && <CustomerConsumptionChart customerTotals={metrics.customerTotals} />}
       </div>
     </div>
   );

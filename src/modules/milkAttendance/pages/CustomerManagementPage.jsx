@@ -23,6 +23,7 @@ const EMPTY_FORM = {
   route: 'Route A · Vijayawada',
   defaultMorningLitres: '1',
   defaultEveningLitres: '0.5',
+  pin: '',
   active: true,
 };
 
@@ -42,6 +43,7 @@ export default function CustomerManagementPage({
   const [quickName, setQuickName] = useState('');
   const [quickPhone, setQuickPhone] = useState('');
   const [quickAddress, setQuickAddress] = useState('');
+  const [quickPin, setQuickPin] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [historyCustomer, setHistoryCustomer] = useState(null);
@@ -103,6 +105,7 @@ export default function CustomerManagementPage({
       route: customer.route || 'Route A · Vijayawada',
       defaultMorningLitres: String(customer.defaultMorningLitres ?? 1),
       defaultEveningLitres: String(customer.defaultEveningLitres ?? 0.5),
+      pin: '',
       active: customer.active !== false,
     });
     setModalMode('edit');
@@ -116,6 +119,12 @@ export default function CustomerManagementPage({
       return;
     }
 
+    const cleanPin = String(form.pin || '').trim();
+    if (cleanPin && cleanPin.length < 4) {
+      notify?.('error', 'Customer Viewer Password / PIN must be at least 4 characters');
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {
@@ -125,14 +134,19 @@ export default function CustomerManagementPage({
         defaultMorningLitres: sanitizeNumber(form.defaultMorningLitres, { min: 0, max: 100 }),
         defaultEveningLitres: sanitizeNumber(form.defaultEveningLitres, { min: 0, max: 100 }),
         active: Boolean(form.active),
+        ...(cleanPin ? { pin: cleanPin } : {}),
       };
 
       if (modalMode === 'add') {
         const created = await onCreateCustomer(payload);
-        notify?.('success', `Customer ${created.name} (${created.id}) created`);
+        const pinMsg = created._assignedPin ? ` · Viewer PIN: ${created._assignedPin}` : '';
+        notify?.('success', `Customer ${created.name} (${created.id}) created${pinMsg}`);
       } else if (modalMode === 'edit' && editingId) {
         const updated = await onUpdateCustomer(editingId, payload);
-        notify?.('success', `Updated ${updated.name}`);
+        notify?.(
+          'success',
+          `Updated ${updated.name}${cleanPin ? ' & updated Viewer PIN' : ''}`
+        );
       }
       setModalMode(null);
     } catch (err) {
@@ -164,6 +178,11 @@ export default function CustomerManagementPage({
       notify?.('error', 'Valid customer name is required');
       return;
     }
+    const cleanQuickPin = String(quickPin || '').trim();
+    if (cleanQuickPin && cleanQuickPin.length < 4) {
+      notify?.('error', 'Viewer PIN must be at least 4 characters');
+      return;
+    }
     setSaving(true);
     try {
       const created = await onCreateCustomer({
@@ -173,11 +192,14 @@ export default function CustomerManagementPage({
         defaultMorningLitres: 1,
         defaultEveningLitres: 0.5,
         active: true,
+        ...(cleanQuickPin ? { pin: cleanQuickPin } : {}),
       });
       setQuickName('');
       setQuickPhone('');
       setQuickAddress('');
-      notify?.('success', `Added ${created.name} (${created.id})`);
+      setQuickPin('');
+      const pinMsg = created._assignedPin ? ` · Viewer PIN: ${created._assignedPin}` : '';
+      notify?.('success', `Added ${created.name} (${created.id})${pinMsg}`);
     } catch (err) {
       notify?.('error', err.message || 'Could not add customer');
     } finally {
@@ -260,18 +282,18 @@ export default function CustomerManagementPage({
           >
             <input
               type="text"
-              required
               value={quickName}
+              required
               onChange={(e) => setQuickName(e.target.value)}
               placeholder="Customer name *"
-              className="rounded-xl border border-white/15 bg-black/30 px-3.5 py-2.5 font-semibold text-[#FAF6EE] focus:border-[#F2B830] focus:outline-none sm:col-span-4"
+              className="rounded-xl border border-white/15 bg-black/30 px-3.5 py-2.5 font-semibold text-[#FAF6EE] focus:border-[#F2B830] focus:outline-none sm:col-span-3"
             />
             <input
               type="text"
               value={quickPhone}
               onChange={(e) => setQuickPhone(e.target.value)}
               placeholder="Mobile number"
-              className="rounded-xl border border-white/15 bg-black/30 px-3.5 py-2.5 font-semibold text-[#FAF6EE] focus:border-[#F2B830] focus:outline-none sm:col-span-3"
+              className="rounded-xl border border-white/15 bg-black/30 px-3.5 py-2.5 font-semibold text-[#FAF6EE] focus:border-[#F2B830] focus:outline-none sm:col-span-2"
             />
             <input
               type="text"
@@ -279,6 +301,13 @@ export default function CustomerManagementPage({
               onChange={(e) => setQuickAddress(e.target.value)}
               placeholder="Address / Route"
               className="rounded-xl border border-white/15 bg-black/30 px-3.5 py-2.5 font-semibold text-[#FAF6EE] focus:border-[#F2B830] focus:outline-none sm:col-span-3"
+            />
+            <input
+              type="text"
+              value={quickPin}
+              onChange={(e) => setQuickPin(e.target.value)}
+              placeholder="Viewer PIN (optional)"
+              className="rounded-xl border border-white/15 bg-black/30 px-3.5 py-2.5 font-semibold text-[#FAF6EE] focus:border-[#F2B830] focus:outline-none sm:col-span-2"
             />
             <button
               type="submit"
@@ -516,6 +545,27 @@ export default function CustomerManagementPage({
                         className="w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-[#FAF6EE] focus:border-[#F2B830] focus:outline-none"
                       />
                     </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block font-bold uppercase tracking-wider text-[#FAF6EE]/70">
+                      Customer Viewer Password / PIN
+                    </label>
+                    <input
+                      type="text"
+                      value={form.pin}
+                      onChange={(e) => setForm((f) => ({ ...f, pin: e.target.value }))}
+                      placeholder={
+                        modalMode === 'add'
+                          ? 'Min 4 chars (leave blank for default PIN)'
+                          : 'Leave blank to keep current PIN'
+                      }
+                      className="w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-[#FAF6EE] focus:border-[#F2B830] focus:outline-none"
+                    />
+                    <p className="mt-1 text-[11px] text-[#FAF6EE]/55">
+                      Customer signs in with their Customer ID (e.g. {editingId || 'SD-106'}) or
+                      Phone + this PIN to view only their own records.
+                    </p>
                   </div>
 
                   <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5">

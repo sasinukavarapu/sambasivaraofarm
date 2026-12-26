@@ -261,7 +261,25 @@ export async function authenticateUser(role, identifier, pin, members) {
     };
   }
 
-  // Try hashed member login locally for dynamically added portal members first
+  // Verify against backend scrypt auth store first so per-customer server PINs always take precedence
+  try {
+    const res = await loginMilkModule('viewer', cleanId, rawPin);
+    if (!res?.user?.customerId) {
+      throw new Error('Please sign in with your own Customer ID or Mobile Number.');
+    }
+    return {
+      role: 'customer',
+      memberId: res.user.customerId,
+      name: res.user.name,
+      token: res.token,
+    };
+  } catch (err) {
+    // Only fall back to offline hashed member login when backend API is unreachable
+    if (err?.status) {
+      throw err;
+    }
+  }
+
   const matched = members.find(
     (m) =>
       m.phone.replace(/\s+/g, '') === sanitizePhone(identifier).replace(/\s+/g, '') ||
@@ -274,16 +292,5 @@ export async function authenticateUser(role, identifier, pin, members) {
       name: matched.name,
     };
   }
-
-  // Otherwise verify against backend scrypt auth store
-  const res = await loginMilkModule('viewer', cleanId, rawPin);
-  if (!res?.user?.customerId) {
-    throw new Error('Invalid Member ID / Phone or PIN.');
-  }
-  return {
-    role: 'customer',
-    memberId: res.user.customerId,
-    name: res.user.name,
-    token: res.token,
-  };
+  throw new Error('Invalid Member ID / Phone or PIN.');
 }

@@ -29,8 +29,10 @@ export default function AttendancePortal({ onBackToStore }) {
   const patchTimersRef = useRef({});
 
   useEffect(() => {
-    savePortalData(data);
-  }, [data]);
+    if (session?.role === 'admin' || !session) {
+      savePortalData(data);
+    }
+  }, [data, session]);
 
   useEffect(() => {
     saveSession(session);
@@ -259,7 +261,7 @@ export default function AttendancePortal({ onBackToStore }) {
   if (!currentMember) {
     return (
       <SignInPage
-        members={data.members}
+        members={[]}
         onSignIn={setSession}
         onBackToStore={onBackToStore}
       />

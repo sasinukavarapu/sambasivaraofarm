@@ -74,8 +74,9 @@ export default function ModuleLoginScreen({ onSuccess, onBackToStore }) {
               <div className="flex items-start gap-2.5">
                 <UserCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#F2B830]" />
                 <p className="text-[#FAF6EE]/80">
-                  <strong className="text-[#FAF6EE]">Viewer:</strong> Scoped read-only access
-                  enforced on the server with zero edit/delete rights.
+                  <strong className="text-[#FAF6EE]">Customer / Viewer:</strong> Customers sign in
+                  with their own Customer ID (e.g. <span className="font-bold">SD-101</span>) or
+                  Phone + PIN to view only their own records.
                 </p>
               </div>
             </div>
@@ -121,7 +122,7 @@ export default function ModuleLoginScreen({ onSuccess, onBackToStore }) {
           <form onSubmit={handleSubmit} autoComplete="off" className="mt-6 space-y-4">
             <div>
               <label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#F2B830]">
-                {role === 'admin' ? 'Admin Email' : 'Viewer Email or Customer ID'}
+                {role === 'admin' ? 'Admin Email' : 'Customer ID, Phone, or Viewer Email'}
               </label>
               <input
                 type="text"
@@ -132,7 +133,7 @@ export default function ModuleLoginScreen({ onSuccess, onBackToStore }) {
                 placeholder={
                   role === 'admin'
                     ? 'Enter administrator email'
-                    : 'Enter viewer email or customer ID'
+                    : 'e.g. SD-101, 9848011223, or viewer email'
                 }
                 className="mt-1.5 w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-[#FAF6EE] placeholder:text-white/40 outline-none focus:border-[#F2B830]"
               />

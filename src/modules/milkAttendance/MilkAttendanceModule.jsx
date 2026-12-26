@@ -50,6 +50,12 @@ const NAV_TABS = [
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
+const CUSTOMER_TABS = [
+  { id: 'dashboard', label: 'My Overview', icon: LayoutDashboard },
+  { id: 'reports', label: 'My Monthly Report', icon: FileBarChart2 },
+  { id: 'history', label: 'My Delivery History', icon: History },
+];
+
 function SpatialSkeletonLoader() {
   return (
     <SpatialGlassCard className="p-8 sm:p-12" interactiveTilt={false}>
@@ -136,6 +142,9 @@ export default function MilkAttendanceModule({ onBackToStore }) {
   };
 
   const isAdmin = session?.user?.role === 'admin';
+  const scopedCustomerId = session?.user?.customerId || null;
+  const visibleTabs = scopedCustomerId ? CUSTOMER_TABS : NAV_TABS;
+  const currentTab = visibleTabs.some((t) => t.id === activeTab) ? activeTab : 'dashboard';
 
   const handleSaveRecord = async (payload) => {
     const saved = await upsertAttendanceRecord(session, payload);
@@ -151,9 +160,10 @@ export default function MilkAttendanceModule({ onBackToStore }) {
 
   const handleCreateCustomer = async (payload) => {
     const created = await createCustomer(session, payload);
+    const { _assignedPin, ...cleanCustomer } = created;
     setDb((prev) => ({
       ...prev,
-      customers: [created, ...prev.customers],
+      customers: [cleanCustomer, ...prev.customers],
     }));
     return created;
   };
@@ -301,7 +311,13 @@ export default function MilkAttendanceModule({ onBackToStore }) {
                 ) : (
                   <Lock className="h-3.5 w-3.5 text-amber-300" />
                 )}
-                {session.user?.name} ({isAdmin ? 'Admin' : 'Viewer · Read-Only'})
+                {session.user?.name} (
+                {isAdmin
+                  ? 'Admin'
+                  : scopedCustomerId
+                    ? `${scopedCustomerId} · Customer View`
+                    : 'Viewer · Read-Only'}
+                )
               </span>
 
               <button
@@ -349,9 +365,9 @@ export default function MilkAttendanceModule({ onBackToStore }) {
             aria-label="Milk Attendance Navigation"
             className="no-scrollbar mt-4 flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-white/10 pt-3.5 sm:flex-wrap"
           >
-            {NAV_TABS.map((tab) => {
+            {visibleTabs.map((tab) => {
               const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
+              const isActive = currentTab === tab.id;
               return (
                 <button
                   key={tab.id}
@@ -382,11 +398,15 @@ export default function MilkAttendanceModule({ onBackToStore }) {
         {loading ? (
           <SpatialSkeletonLoader />
         ) : (
-          <div key={activeTab}>
-            {activeTab === 'dashboard' && (
-              <DashboardPage db={db} onNavigateTab={setActiveTab} />
+          <div key={currentTab}>
+            {currentTab === 'dashboard' && (
+              <DashboardPage
+                db={db}
+                customerId={scopedCustomerId}
+                onNavigateTab={setActiveTab}
+              />
             )}
-            {activeTab === 'daily' && (
+            {currentTab === 'daily' && !scopedCustomerId && (
               <DailyAttendancePage
                 db={db}
                 isAdmin={isAdmin}
@@ -395,7 +415,7 @@ export default function MilkAttendanceModule({ onBackToStore }) {
                 notify={notify}
               />
             )}
-            {activeTab === 'customers' && (
+            {currentTab === 'customers' && !scopedCustomerId && (
               <CustomerManagementPage
                 db={db}
                 isAdmin={isAdmin}
@@ -405,7 +425,7 @@ export default function MilkAttendanceModule({ onBackToStore }) {
                 notify={notify}
               />
             )}
-            {activeTab === 'reports' && (
+            {currentTab === 'reports' && (
               <MonthlyReportsPage
                 db={db}
                 isAdmin={isAdmin}
@@ -414,8 +434,8 @@ export default function MilkAttendanceModule({ onBackToStore }) {
                 notify={notify}
               />
             )}
-            {activeTab === 'history' && <CollectionHistoryPage db={db} />}
-            {activeTab === 'settings' && (
+            {currentTab === 'history' && <CollectionHistoryPage db={db} />}
+            {currentTab === 'settings' && !scopedCustomerId && (
               <SettingsPage
                 db={db}
                 isAdmin={isAdmin}

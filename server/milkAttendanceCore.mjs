@@ -521,10 +521,41 @@ export function createMilkAttendanceHandler() {
       }
     }
 
+    const defaultPin = process.env.MILK_DEFAULT_CUSTOMER_PIN || crypto.randomInt(100000, 999999).toString();
+    const existingCustIds = new Set(
+      existing.users
+        .filter((u) => u.customerId)
+        .map((u) => String(u.customerId).toUpperCase())
+    );
+    for (const c of customersFallback || []) {
+      const cid = String(c.id || '').toUpperCase();
+      if (!cid || existingCustIds.has(cid)) continue;
+      existingCustIds.add(cid);
+      existing.users.push({
+        id: `USR-${c.id}`,
+        role: 'viewer',
+        name: c.name,
+        customerId: c.id,
+        email: `${c.id.toLowerCase()}@member.sambasiva.local`,
+        passwordHash: hashPassword(defaultPin),
+        createdAt: new Date().toISOString(),
+      });
+      updated = true;
+    }
+
     if (updated) {
       await storage.writeJson('auth_db', existing);
     }
     return existing;
+  }
+
+  function mergeCustomerDirectory(customers, portalMembers) {
+    const map = new Map();
+    for (const c of [...(customers || []), ...(portalMembers || [])]) {
+      const key = String(c.id || '').toUpperCase();
+      if (key && !map.has(key)) map.set(key, c);
+    }
+    return Array.from(map.values());
   }
 
   async function upsertCustomerAuth(authDb, customerId, name, rawPin) {
@@ -609,7 +640,8 @@ export function createMilkAttendanceHandler() {
 
         const db = await readMilkDb(secrets.aesKey);
         const portalDb = await readPortalDb(secrets.aesKey);
-        const authDb = await readAuthDb(db.customers, secrets.tokenSecret);
+        const allCustomers = mergeCustomerDirectory(db.customers, portalDb.members);
+        const authDb = await readAuthDb(allCustomers, secrets.tokenSecret);
 
         if (role === 'admin') {
           const adminUser = authDb.users.find(
@@ -636,7 +668,6 @@ export function createMilkAttendanceHandler() {
         }
 
         const cleanPhone = sanitizePhone(body.identifier).replace(/\s+/g, '');
-        const allCustomers = [...db.customers, ...portalDb.members];
         const matchedCust = allCustomers.find(
           (c) =>
             c.id.toLowerCase() === cleanId ||
@@ -696,12 +727,31 @@ export function createMilkAttendanceHandler() {
           return sendJson(req, res, 200, { ...db, storageMode: storage.mode }, rateMeta);
         }
         if (session.customerId) {
+          let scopedCustomers = db.customers.filter((c) => c.id === session.customerId);
+          if (scopedCustomers.length === 0) {
+            const pDb = await readPortalDb(secrets.aesKey);
+            const fallbackMember = pDb.members.find((m) => m.id === session.customerId);
+            if (fallbackMember) {
+              scopedCustomers = [
+                {
+                  id: fallbackMember.id,
+                  name: fallbackMember.name,
+                  phone: fallbackMember.phone,
+                  route: fallbackMember.route,
+                  defaultMorningLitres: fallbackMember.milkLitres || 1,
+                  defaultEveningLitres: 0,
+                  active: fallbackMember.active !== false,
+                  createdAt: fallbackMember.joinedAt || toDateKey(new Date()),
+                },
+              ];
+            }
+          }
           return sendJson(
             req,
             res,
             200,
             {
-              customers: db.customers.filter((c) => c.id === session.customerId),
+              customers: scopedCustomers,
               attendanceRecords: db.attendanceRecords.filter((r) => r.customerId === session.customerId),
               settings: db.settings,
               storageMode: storage.mode,
@@ -731,27 +781,47 @@ export function createMilkAttendanceHandler() {
         if (!name || name.length < 2) {
           return sendJson(req, res, 400, { error: 'Valid customer name is required.' }, rateMeta);
         }
-        const maxNum = db.customers.reduce((m, c) => {
+        const maxNum = [...db.customers, ...(await readPortalDb(secrets.aesKey)).members].reduce((m, c) => {
           const n = parseInt(String(c.id).replace(/\D/g, ''), 10);
           return Number.isFinite(n) ? Math.max(m, n) : m;
         }, 100);
         const id = `SD-${maxNum + 1}`;
+        const morningLitres = Math.min(100, Math.max(0, Number(body.defaultMorningLitres ?? 1) || 0));
+        const eveningLitres = Math.min(100, Math.max(0, Number(body.defaultEveningLitres ?? 0.5) || 0));
         const customer = {
           id,
           name,
           phone,
           route,
-          defaultMorningLitres: Math.min(100, Math.max(0, Number(body.defaultMorningLitres ?? 1) || 0)),
-          defaultEveningLitres: Math.min(100, Math.max(0, Number(body.defaultEveningLitres ?? 0.5) || 0)),
+          defaultMorningLitres: morningLitres,
+          defaultEveningLitres: eveningLitres,
           active: body.active !== false,
           createdAt: toDateKey(new Date()),
         };
         db.customers.unshift(customer);
         await writeMilkDb(db, secrets.aesKey);
 
-        const authDb = await readAuthDb(db.customers, secrets.tokenSecret);
-        await upsertCustomerAuth(authDb, id, name, body.pin);
-        return sendJson(req, res, 201, { customer }, rateMeta);
+        const portalDb = await readPortalDb(secrets.aesKey);
+        if (!portalDb.members.some((m) => m.id.toUpperCase() === id.toUpperCase())) {
+          const dailyLitres = morningLitres > 0 ? morningLitres : 1;
+          portalDb.members.unshift({
+            id,
+            name,
+            phone,
+            route,
+            milkPlan: `${dailyLitres} ${dailyLitres === 1 ? 'LITRE' : 'LITRES'} / Day`,
+            milkLitres: dailyLitres,
+            milkRate: calculatePrice(dailyLitres, db.settings?.priceTiers || DEFAULT_PRICE_TIERS, db.settings?.baseRatePerLiter || 90),
+            gheePlan: 'None',
+            active: customer.active,
+            joinedAt: customer.createdAt,
+          });
+          await writePortalDb(portalDb, secrets.aesKey);
+        }
+
+        const authDb = await readAuthDb(mergeCustomerDirectory(db.customers, portalDb.members), secrets.tokenSecret);
+        const assignedPin = await upsertCustomerAuth(authDb, id, name, body.pin);
+        return sendJson(req, res, 201, { customer, customerLogin: { customerId: id, pin: assignedPin } }, rateMeta);
       }
 
       const custMatch = pathname.match(/^\/customers\/(SD-\d{1,6})$/i);
@@ -770,6 +840,11 @@ export function createMilkAttendanceHandler() {
           active: body.active !== undefined ? Boolean(body.active) : db.customers[idx].active,
         };
         await writeMilkDb(db, secrets.aesKey);
+        const pinText = sanitizeText(body.pin || '', 32);
+        if (pinText.length >= 4) {
+          const authDb = await readAuthDb(db.customers, secrets.tokenSecret);
+          await upsertCustomerAuth(authDb, id, db.customers[idx].name, pinText);
+        }
         return sendJson(req, res, 200, { customer: db.customers[idx] }, rateMeta);
       }
 
@@ -901,13 +976,51 @@ export function createMilkAttendanceHandler() {
           return sendJson(req, res, 200, { ...portalDb, storageMode: storage.mode }, rateMeta);
         }
         if (session.customerId) {
+          let scopedMembers = portalDb.members.filter((m) => m.id === session.customerId);
+          let scopedAtt = portalDb.attendance[session.customerId] || null;
+          if (scopedMembers.length === 0) {
+            const fallbackCust = db.customers.find((c) => c.id === session.customerId);
+            if (fallbackCust) {
+              const dailyL = Number(fallbackCust.defaultMorningLitres || 1);
+              scopedMembers = [
+                {
+                  id: fallbackCust.id,
+                  name: fallbackCust.name,
+                  phone: fallbackCust.phone,
+                  route: fallbackCust.route,
+                  milkPlan: `${dailyL} ${dailyL === 1 ? 'LITRE' : 'LITRES'} / Day`,
+                  milkLitres: dailyL,
+                  milkRate: calculatePrice(dailyL, db.settings?.priceTiers || DEFAULT_PRICE_TIERS, db.settings?.baseRatePerLiter || 90),
+                  gheePlan: 'None',
+                  active: fallbackCust.active !== false,
+                  joinedAt: fallbackCust.createdAt || toDateKey(new Date()),
+                },
+              ];
+              if (!scopedAtt) {
+                scopedAtt = {};
+                db.attendanceRecords
+                  .filter((r) => r.customerId === session.customerId)
+                  .forEach((r) => {
+                    const prev = scopedAtt[r.date] || { status: 'absent', milkLitres: 0, gheePackets: 0, note: '' };
+                    const addL = r.present ? Number(r.litres || 0) : 0;
+                    const nextL = prev.milkLitres + addL;
+                    scopedAtt[r.date] = {
+                      status: nextL > 0 ? 'delivered' : 'absent',
+                      milkLitres: nextL,
+                      gheePackets: 0,
+                      note: r.note || prev.note || 'Milk collection record',
+                    };
+                  });
+              }
+            }
+          }
           return sendJson(
             req,
             res,
             200,
             {
-              members: portalDb.members.filter((m) => m.id === session.customerId),
-              attendance: { [session.customerId]: portalDb.attendance[session.customerId] || {} },
+              members: scopedMembers,
+              attendance: { [session.customerId]: scopedAtt || {} },
               storageMode: storage.mode,
             },
             rateMeta
@@ -962,9 +1075,23 @@ export function createMilkAttendanceHandler() {
         portalDb.attendance[id] = { ...(portalDb.attendance[id] || {}), [todayKey]: initEntry };
         await writePortalDb(portalDb, secrets.aesKey);
 
-        const authDb = await readAuthDb(db.customers, secrets.tokenSecret);
-        await upsertCustomerAuth(authDb, id, name, body.pin);
-        return sendJson(req, res, 201, { member, dateKey: todayKey, attendanceEntry: initEntry }, rateMeta);
+        if (!db.customers.some((c) => c.id.toUpperCase() === id.toUpperCase())) {
+          db.customers.unshift({
+            id,
+            name,
+            phone,
+            route: member.route,
+            defaultMorningLitres: milkLitres > 0 ? milkLitres : 1,
+            defaultEveningLitres: 0,
+            active: member.active,
+            createdAt: member.joinedAt,
+          });
+          await writeMilkDb(db, secrets.aesKey);
+        }
+
+        const authDb = await readAuthDb(mergeCustomerDirectory(db.customers, portalDb.members), secrets.tokenSecret);
+        const assignedPin = await upsertCustomerAuth(authDb, id, name, body.pin);
+        return sendJson(req, res, 201, { member, dateKey: todayKey, attendanceEntry: initEntry, customerLogin: { customerId: id, pin: assignedPin } }, rateMeta);
       }
 
       const portalMemberMatch = pathname.match(/^\/portal\/members\/(SD-\d{1,6})$/i);

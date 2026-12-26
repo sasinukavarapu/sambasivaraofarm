@@ -109,6 +109,7 @@ export async function fetchMilkState(sessionData) {
 
 export async function createCustomer(sessionData, payload) {
   assertAdminSession(sessionData);
+  const rawPin = payload.pin ? String(payload.pin).trim().slice(0, 32) : '';
   const cleanPayload = {
     name: sanitizeText(payload.name, 80),
     phone: sanitizePhone(payload.phone || '0000000000'),
@@ -116,17 +117,22 @@ export async function createCustomer(sessionData, payload) {
     defaultMorningLitres: sanitizeNumber(payload.defaultMorningLitres, { min: 0, max: 100 }),
     defaultEveningLitres: sanitizeNumber(payload.defaultEveningLitres, { min: 0, max: 100 }),
     active: payload.active !== false,
+    ...(rawPin.length >= 4 ? { pin: rawPin } : {}),
   };
   const res = await apiRequest(
     '/customers',
     { method: 'POST', body: JSON.stringify(cleanPayload) },
     sessionData.token
   );
-  return res.customer;
+  return {
+    ...res.customer,
+    ...(res.customerLogin?.pin ? { _assignedPin: res.customerLogin.pin } : {}),
+  };
 }
 
 export async function updateCustomer(sessionData, id, patch) {
   assertAdminSession(sessionData);
+  const rawPin = patch.pin ? String(patch.pin).trim().slice(0, 32) : '';
   const cleanPatch = {
     ...(patch.name !== undefined ? { name: sanitizeText(patch.name, 80) } : {}),
     ...(patch.phone !== undefined ? { phone: sanitizePhone(patch.phone) } : {}),
@@ -148,6 +154,7 @@ export async function updateCustomer(sessionData, id, patch) {
         }
       : {}),
     ...(patch.active !== undefined ? { active: Boolean(patch.active) } : {}),
+    ...(rawPin.length >= 4 ? { pin: rawPin } : {}),
   };
   const res = await apiRequest(
     `/customers/${encodeURIComponent(id)}`,
