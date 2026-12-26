@@ -311,3 +311,106 @@ export function exportMonthlyReportExcel({ monthLabel, customerRows, dailyRows }
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
+
+/**
+ * Downloadable single-customer monthly attendance & billing statement PDF.
+ */
+export function exportCustomerStatementPdf({
+  customer,
+  monthLabel,
+  billing,
+  dairyName = 'Sambasiva Dairy',
+}) {
+  const safeMonth = sanitizeText(monthLabel, 60);
+  const safeDairy = sanitizeText(dairyName, 60);
+  const safeName = sanitizeText(customer?.name || 'Customer', 80);
+  const safeId = sanitizeText(customer?.id || '', 24);
+  const safeRoute = sanitizeText(customer?.route || '', 120);
+  const safePhone = sanitizeText(customer?.phone || '', 24);
+
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+
+  // Header band (Black & Golden Yellow branding)
+  doc.setFillColor(20, 18, 16);
+  doc.rect(0, 0, pageWidth, 86, 'F');
+  doc.setFillColor(242, 184, 48);
+  doc.rect(0, 82, pageWidth, 4, 'F');
+
+  doc.setTextColor(255, 253, 247);
+  doc.setFontSize(19);
+  doc.text(`${safeDairy} — Customer Monthly Statement`, 36, 36);
+  doc.setFontSize(10.5);
+  doc.setTextColor(242, 184, 48);
+  doc.text(`Period: ${safeMonth}   |   Customer: ${safeName} (${safeId})`, 36, 56);
+  if (safeRoute || safePhone) {
+    doc.setTextColor(220, 214, 200);
+    doc.setFontSize(9.5);
+    doc.text(
+      `${safeRoute ? `Route: ${safeRoute}` : ''}${safeRoute && safePhone ? '   |   ' : ''}${safePhone ? `Phone: ${safePhone}` : ''}`,
+      36,
+      72
+    );
+  }
+
+  // Monthly Billing Summary Table
+  autoTable(doc, {
+    startY: 102,
+    head: [['Metric', 'Value']],
+    body: [
+      ['Total Milk Received', `${Number(billing.monthLitres || 0).toFixed(2)} Litres (${billing.deliveredDays} days)`],
+      ['Current Month Milk Cost', `INR ${Math.round(billing.monthMilkCost || 0)}`],
+      ['Previous Outstanding Balance', `INR ${Math.round(billing.previousBalance || 0)}`],
+      ['Total Amount Payable', `INR ${Math.round(billing.totalPayable || 0)}`],
+      ['Total Amount Paid (This Month)', `INR ${Math.round(billing.monthPaid || 0)}`],
+      ['Remaining Balance Due', `INR ${Math.round(billing.remainingBalance || 0)}`],
+    ],
+    styles: { fontSize: 9.5, cellPadding: 6 },
+    headStyles: { fillColor: [28, 24, 20], textColor: [242, 184, 48] },
+    columnStyles: { 1: { halign: 'right', fontStyle: 'bold' } },
+  });
+
+  // Daily Attendance & Payment Status Table
+  const dailyStartY = (doc.lastAutoTable?.finalY || 240) + 18;
+  autoTable(doc, {
+    startY: dailyStartY,
+    head: [['Date', 'Morning (L)', 'Evening (L)', 'Total (L)', 'Amount', 'Status']],
+    body: (billing.dailyRows || []).map((d) => [
+      d.date,
+      d.delivered ? d.morningLitres.toFixed(2) : '0.00',
+      d.delivered ? d.eveningLitres.toFixed(2) : '0.00',
+      d.delivered ? d.totalLitres.toFixed(2) : '0.00',
+      d.delivered ? `INR ${Math.round(d.amount)}` : 'INR 0',
+      d.paymentStatus === 'paid' ? 'Paid' : d.paymentStatus === 'pending' ? 'Pending' : 'No Delivery',
+    ]),
+    styles: { fontSize: 8.5, cellPadding: 4.5 },
+    headStyles: { fillColor: [28, 24, 20], textColor: [242, 184, 48] },
+    didParseCell(data) {
+      if (data.section === 'body' && data.column.index === 5) {
+        if (data.cell.raw === 'Paid') data.cell.styles.textColor = [4, 120, 87];
+        else if (data.cell.raw === 'Pending') data.cell.styles.textColor = [190, 18, 60];
+        else data.cell.styles.textColor = [110, 110, 110];
+      }
+    },
+  });
+
+  if (Array.isArray(billing.monthPayments) && billing.monthPayments.length > 0) {
+    const payY = (doc.lastAutoTable?.finalY || 480) + 18;
+    autoTable(doc, {
+      startY: payY,
+      head: [['Payment Date', 'Method', 'Transaction Reference', 'Amount Paid']],
+      body: billing.monthPayments.map((p) => [
+        sanitizeText(p.paymentDate, 16),
+        sanitizeText(p.paymentMethod, 32),
+        sanitizeText(p.transactionReference || '—', 60),
+        `INR ${Math.round(Number(p.amount || 0))}`,
+      ]),
+      styles: { fontSize: 8.5, cellPadding: 5 },
+      headStyles: { fillColor: [28, 24, 20], textColor: [242, 184, 48] },
+    });
+  }
+
+  const slugMonth = safeMonth.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const slugId = safeId.toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
+  doc.save(`sambasiva-statement-${slugId}-${slugMonth}.pdf`);
+}

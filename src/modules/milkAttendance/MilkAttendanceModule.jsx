@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   FileBarChart2,
   History,
+  KeyRound,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -22,6 +23,8 @@ import MilkPourLoader from '../../components/MilkPourLoader';
 import DashboardPage from './pages/DashboardPage';
 import DailyAttendancePage from './pages/DailyAttendancePage';
 import CustomerManagementPage from './pages/CustomerManagementPage';
+import CustomerAccountsPage from './pages/CustomerAccountsPage';
+import CustomerPrivatePortalPage from './pages/CustomerPrivatePortalPage';
 import MonthlyReportsPage from './pages/MonthlyReportsPage';
 import CollectionHistoryPage from './pages/CollectionHistoryPage';
 import SettingsPage from './pages/SettingsPage';
@@ -45,15 +48,17 @@ const NAV_TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'daily', label: 'Daily Attendance', icon: CalendarCheck2 },
   { id: 'customers', label: 'Customer Management', icon: Users },
+  { id: 'accounts', label: 'Customer Accounts', icon: KeyRound, adminOnly: true },
   { id: 'reports', label: 'Monthly Reports', icon: FileBarChart2 },
   { id: 'history', label: 'Collection History', icon: History },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 const CUSTOMER_TABS = [
-  { id: 'dashboard', label: 'My Overview', icon: LayoutDashboard },
-  { id: 'reports', label: 'My Monthly Report', icon: FileBarChart2 },
-  { id: 'history', label: 'My Delivery History', icon: History },
+  { id: 'dashboard', label: 'My Dashboard', icon: LayoutDashboard },
+  { id: 'attendance', label: 'My Attendance', icon: CalendarCheck2 },
+  { id: 'reports', label: 'Monthly Billing', icon: FileBarChart2 },
+  { id: 'history', label: 'Delivery Log', icon: History },
 ];
 
 function SpatialSkeletonLoader() {
@@ -71,6 +76,7 @@ export default function MilkAttendanceModule({ onBackToStore }) {
   const [db, setDb] = useState({
     customers: [],
     attendanceRecords: [],
+    payments: [],
     settings: {},
   });
   const [loading, setLoading] = useState(false);
@@ -138,13 +144,23 @@ export default function MilkAttendanceModule({ onBackToStore }) {
   const handleLogout = async () => {
     await logoutMilkModule(session);
     setSession(null);
-    setDb({ customers: [], attendanceRecords: [], settings: {} });
+    setDb({ customers: [], attendanceRecords: [], payments: [], settings: {} });
   };
 
   const isAdmin = session?.user?.role === 'admin';
   const scopedCustomerId = session?.user?.customerId || null;
-  const visibleTabs = scopedCustomerId ? CUSTOMER_TABS : NAV_TABS;
+  const visibleTabs = scopedCustomerId
+    ? CUSTOMER_TABS
+    : NAV_TABS.filter((t) => !t.adminOnly || isAdmin);
   const currentTab = visibleTabs.some((t) => t.id === activeTab) ? activeTab : 'dashboard';
+  const scopedCustomer = scopedCustomerId
+    ? (db.customers || []).find((c) => c.id === scopedCustomerId) || {
+        id: scopedCustomerId,
+        name: session?.user?.name || scopedCustomerId,
+        phone: '',
+        route: '',
+      }
+    : null;
 
   const handleSaveRecord = async (payload) => {
     const saved = await upsertAttendanceRecord(session, payload);
@@ -399,11 +415,33 @@ export default function MilkAttendanceModule({ onBackToStore }) {
           <SpatialSkeletonLoader />
         ) : (
           <div key={currentTab}>
-            {currentTab === 'dashboard' && (
-              <DashboardPage
-                db={db}
-                customerId={scopedCustomerId}
-                onNavigateTab={setActiveTab}
+            {currentTab === 'dashboard' &&
+              (scopedCustomerId ? (
+                <CustomerPrivatePortalPage
+                  key="cust-dash"
+                  customer={scopedCustomer}
+                  attendanceRecords={db.attendanceRecords || []}
+                  payments={db.payments || []}
+                  dairyName={db.settings?.dairyName || 'Sambasiva Dairy'}
+                  initialView="dashboard"
+                  notify={notify}
+                />
+              ) : (
+                <DashboardPage
+                  db={db}
+                  customerId={scopedCustomerId}
+                  onNavigateTab={setActiveTab}
+                />
+              ))}
+            {currentTab === 'attendance' && scopedCustomerId && (
+              <CustomerPrivatePortalPage
+                key="cust-att"
+                customer={scopedCustomer}
+                attendanceRecords={db.attendanceRecords || []}
+                payments={db.payments || []}
+                dairyName={db.settings?.dairyName || 'Sambasiva Dairy'}
+                initialView="attendance"
+                notify={notify}
               />
             )}
             {currentTab === 'daily' && !scopedCustomerId && (
@@ -425,10 +463,20 @@ export default function MilkAttendanceModule({ onBackToStore }) {
                 notify={notify}
               />
             )}
+            {currentTab === 'accounts' && isAdmin && !scopedCustomerId && (
+              <CustomerAccountsPage
+                session={session}
+                db={db}
+                onCreateCustomer={handleCreateCustomer}
+                onRefreshState={() => loadState(session, true)}
+                notify={notify}
+              />
+            )}
             {currentTab === 'reports' && (
               <MonthlyReportsPage
                 db={db}
                 isAdmin={isAdmin}
+                allowCustomerPdf={Boolean(scopedCustomerId)}
                 onSaveRecord={handleSaveRecord}
                 onClearDay={handleClearDay}
                 notify={notify}

@@ -68,9 +68,21 @@ function atomicWriteLocalJson(dbDir, filename, data) {
     throw new Error('Unsafe DB path rejected');
   }
   fs.mkdirSync(dbDir, { recursive: true });
+  const json = JSON.stringify(data, null, 2);
   const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), { mode: 0o600 });
-  fs.renameSync(tmpPath, targetPath);
+  fs.writeFileSync(tmpPath, json, { mode: 0o600 });
+  try {
+    fs.renameSync(tmpPath, targetPath);
+  } catch (err) {
+    if (err?.code === 'EPERM' || err?.code === 'EBUSY') {
+      try {
+        fs.unlinkSync(tmpPath);
+      } catch {}
+      fs.writeFileSync(targetPath, json, { mode: 0o600 });
+      return;
+    }
+    throw err;
+  }
 }
 
 function readLocalJson(dbDir, filename) {

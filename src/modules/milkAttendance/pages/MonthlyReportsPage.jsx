@@ -17,11 +17,13 @@ import {
   DailyCollectionChart,
 } from '../components/SpatialCharts';
 import {
+  computeCustomerMonthlyBilling,
   formatINR,
   formatLitres,
   getMonthDays,
 } from '../services/milkPricing';
 import {
+  exportCustomerStatementPdf,
   exportMonthlyReportExcel,
   exportMonthlyReportPdf,
 } from '../services/reportExport';
@@ -41,7 +43,14 @@ const MONTH_NAMES = [
   'December',
 ];
 
-export default function MonthlyReportsPage({ db, isAdmin, onSaveRecord, onClearDay, notify }) {
+export default function MonthlyReportsPage({
+  db,
+  isAdmin,
+  allowCustomerPdf = false,
+  onSaveRecord,
+  onClearDay,
+  notify,
+}) {
   const now = new Date();
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth());
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
@@ -195,8 +204,26 @@ export default function MonthlyReportsPage({ db, isAdmin, onSaveRecord, onClearD
   }, [monthRecords, customerMap]);
 
   const handleExportPdf = () => {
-    if (!isAdmin) return;
+    if (!isAdmin && !allowCustomerPdf) return;
     try {
+      if (allowCustomerPdf && db.customers?.[0]) {
+        const cust = db.customers[0];
+        const billing = computeCustomerMonthlyBilling({
+          customerId: cust.id,
+          attendanceRecords: db.attendanceRecords || [],
+          payments: db.payments || [],
+          year: selectedYear,
+          monthIndex: selectedMonth,
+        });
+        exportCustomerStatementPdf({
+          customer: cust,
+          monthLabel,
+          billing,
+          dairyName: db.settings?.dairyName || 'Sambasiva Dairy',
+        });
+        notify?.('success', `Downloaded statement PDF for ${monthLabel}`);
+        return;
+      }
       exportMonthlyReportPdf({
         monthLabel:
           selectedCustomerId === 'ALL'
@@ -288,7 +315,7 @@ export default function MonthlyReportsPage({ db, isAdmin, onSaveRecord, onClearD
               </select>
             </div>
 
-            {isAdmin ? (
+            {(isAdmin || allowCustomerPdf) ? (
               <>
                 <button
                   type="button"
@@ -298,14 +325,16 @@ export default function MonthlyReportsPage({ db, isAdmin, onSaveRecord, onClearD
                   <FileText className="h-4 w-4" />
                   Export PDF
                 </button>
-                <button
-                  type="button"
-                  onClick={handleExportExcel}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#F2B830] to-[#DDA224] px-3.5 py-2 font-extrabold text-[#1E130D] transition hover:brightness-110"
-                >
-                  <FileSpreadsheet className="h-4 w-4" />
-                  Export Excel
-                </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={handleExportExcel}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#F2B830] to-[#DDA224] px-3.5 py-2 font-extrabold text-[#1E130D] transition hover:brightness-110"
+                  >
+                    <FileSpreadsheet className="h-4 w-4" />
+                    Export Excel
+                  </button>
+                )}
               </>
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-[11px] font-bold text-[#FAF6EE]/75">

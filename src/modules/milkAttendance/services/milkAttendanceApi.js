@@ -110,6 +110,9 @@ export async function fetchMilkState(sessionData) {
 export async function createCustomer(sessionData, payload) {
   assertAdminSession(sessionData);
   const rawPin = payload.pin ? String(payload.pin).trim().slice(0, 32) : '';
+  const rawUsername = payload.username
+    ? sanitizeIdentifier(payload.username, 80).toLowerCase().replace(/\s+/g, '')
+    : '';
   const cleanPayload = {
     name: sanitizeText(payload.name, 80),
     phone: sanitizePhone(payload.phone || '0000000000'),
@@ -118,6 +121,7 @@ export async function createCustomer(sessionData, payload) {
     defaultEveningLitres: sanitizeNumber(payload.defaultEveningLitres, { min: 0, max: 100 }),
     active: payload.active !== false,
     ...(rawPin.length >= 4 ? { pin: rawPin } : {}),
+    ...(rawUsername ? { username: rawUsername } : {}),
   };
   const res = await apiRequest(
     '/customers',
@@ -348,6 +352,57 @@ export async function markAllPortalDelivered(sessionData, dateKey) {
       method: 'POST',
       body: JSON.stringify({ dateKey: sanitizeText(dateKey, 12) }),
     },
+    sessionData.token
+  );
+}
+
+export async function fetchAdminAccounts(sessionData) {
+  assertAdminSession(sessionData);
+  return apiRequest('/admin/accounts', { method: 'GET' }, sessionData.token);
+}
+
+export async function updateAdminAccount(sessionData, customerId, patch) {
+  assertAdminSession(sessionData);
+  const cleanPatch = {
+    ...(patch.username !== undefined
+      ? { username: sanitizeIdentifier(patch.username, 80).toLowerCase().replace(/\s+/g, '') }
+      : {}),
+    ...(patch.pin !== undefined && String(patch.pin).trim().length > 0
+      ? { pin: String(patch.pin).trim().slice(0, 32) }
+      : {}),
+    ...(patch.accountStatus !== undefined
+      ? { accountStatus: patch.accountStatus === 'blocked' ? 'blocked' : 'active' }
+      : {}),
+  };
+  return apiRequest(
+    `/admin/accounts/${encodeURIComponent(customerId)}`,
+    { method: 'PUT', body: JSON.stringify(cleanPatch) },
+    sessionData.token
+  );
+}
+
+export async function createPayment(sessionData, payload) {
+  assertAdminSession(sessionData);
+  const cleanPayload = {
+    customerId: sanitizeText(payload.customerId, 30),
+    amount: sanitizeNumber(payload.amount, { min: 0.01, max: 1000000, decimals: 2 }),
+    paymentDate: sanitizeText(payload.paymentDate, 12),
+    paymentMethod: sanitizeText(payload.paymentMethod || 'Cash', 32),
+    transactionReference: sanitizeText(payload.transactionReference || '', 80),
+    note: sanitizeText(payload.note || '', 200),
+  };
+  return apiRequest(
+    '/payments',
+    { method: 'POST', body: JSON.stringify(cleanPayload) },
+    sessionData.token
+  );
+}
+
+export async function deletePayment(sessionData, paymentId) {
+  assertAdminSession(sessionData);
+  return apiRequest(
+    `/payments/${encodeURIComponent(paymentId)}`,
+    { method: 'DELETE' },
     sessionData.token
   );
 }
