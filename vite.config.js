@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { createMilkAttendanceHandler } from './server/milkAttendanceCore.mjs';
+import { loadLocalEnv } from './server/storageAdapter.mjs';
 
 const BLOCKED_PREFIXES = ['/.env', '/server', '/.git', '/.vscode', '/package.json', '/package-lock.json'];
 
@@ -42,9 +44,31 @@ function securityHeadersPlugin() {
   };
 }
 
+function localMilkApiPlugin() {
+  const mountApi = (server) => {
+    if (process.env.MILK_API_PROXY === 'true') return;
+    loadLocalEnv();
+    const apiHandler = createMilkAttendanceHandler();
+    server.middlewares.use((req, res, next) => {
+      const cleanUrl = (req.url || '/').split('?')[0];
+      if (cleanUrl === '/api/milk-attendance' || cleanUrl.startsWith('/api/milk-attendance/')) {
+        Promise.resolve(apiHandler(req, res)).catch(next);
+        return;
+      }
+      next();
+    });
+  };
+
+  return {
+    name: 'sambasiva-local-milk-api',
+    configureServer: mountApi,
+    configurePreviewServer: mountApi,
+  };
+}
+
 export default defineConfig({
   base: './',
-  plugins: [react(), tailwindcss(), securityHeadersPlugin()],
+  plugins: [react(), tailwindcss(), localMilkApiPlugin(), securityHeadersPlugin()],
   build: {
     sourcemap: false,
     minify: 'esbuild',
@@ -54,11 +78,15 @@ export default defineConfig({
       strict: true,
       deny: ['.env', '.env.*', '*.db.json', '.git', 'server', '.vscode'],
     },
-    proxy: {
-      '/api/milk-attendance': {
-        target: 'http://127.0.0.1:5174',
-        changeOrigin: true,
-      },
-    },
+    ...(process.env.MILK_API_PROXY === 'true'
+      ? {
+          proxy: {
+            '/api/milk-attendance': {
+              target: 'http://127.0.0.1:5174',
+              changeOrigin: true,
+            },
+          },
+        }
+      : {}),
   },
 });
