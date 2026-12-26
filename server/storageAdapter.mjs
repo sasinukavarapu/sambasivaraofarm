@@ -10,7 +10,7 @@ const APP_ROOT = path.resolve(__dirname, '..');
 /**
  * Load environment variables from a local .env file when not already populated.
  */
-export function loadLocalEnv(envPath = path.join(APP_ROOT, '.env')) {
+export function loadLocalEnv(envPath = path.join(APP_ROOT, '.env'), { override = false } = {}) {
   if (!fs.existsSync(envPath)) return;
   const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
   for (const rawLine of lines) {
@@ -26,7 +26,7 @@ export function loadLocalEnv(envPath = path.join(APP_ROOT, '.env')) {
     ) {
       val = val.slice(1, -1);
     }
-    if (!(key in process.env)) {
+    if (override || !(key in process.env)) {
       process.env[key] = val;
     }
   }

@@ -47,7 +47,7 @@ function securityHeadersPlugin() {
 function localMilkApiPlugin() {
   const mountApi = (server) => {
     if (process.env.MILK_API_PROXY === 'true') return;
-    loadLocalEnv();
+    loadLocalEnv(undefined, { override: true });
     const apiHandler = createMilkAttendanceHandler();
     server.middlewares.use((req, res, next) => {
       const cleanUrl = (req.url || '/').split('?')[0];
