@@ -15,7 +15,12 @@ import {
 } from 'lucide-react';
 import SpatialGlassCard from '../../../components/SpatialGlassCard';
 import { formatINR, formatLitres } from '../services/milkPricing';
-import { sanitizeNumber, sanitizePhone, sanitizeText } from '../../../utils/sanitize';
+import {
+  buildCustomerViewerEmail,
+  sanitizeNumber,
+  sanitizePhone,
+  sanitizeText,
+} from '../../../utils/sanitize';
 
 const EMPTY_FORM = {
   name: '',
@@ -139,13 +144,15 @@ export default function CustomerManagementPage({
 
       if (modalMode === 'add') {
         const created = await onCreateCustomer(payload);
-        const pinMsg = created._assignedPin ? ` · Viewer PIN: ${created._assignedPin}` : '';
-        notify?.('success', `Customer ${created.name} (${created.id}) created${pinMsg}`);
+        const loginEmail = buildCustomerViewerEmail(created.name, created.id);
+        const pinMsg = created._assignedPin ? ` / ${created._assignedPin}` : '';
+        notify?.('success', `Customer ${created.name} (${created.id}) created · Login: ${loginEmail}${pinMsg}`);
       } else if (modalMode === 'edit' && editingId) {
         const updated = await onUpdateCustomer(editingId, payload);
+        const loginEmail = buildCustomerViewerEmail(updated.name, updated.id);
         notify?.(
           'success',
-          `Updated ${updated.name}${cleanPin ? ' & updated Viewer PIN' : ''}`
+          `Updated ${updated.name} · Login: ${loginEmail}${cleanPin ? ` / ${cleanPin}` : ''}`
         );
       }
       setModalMode(null);
@@ -198,8 +205,9 @@ export default function CustomerManagementPage({
       setQuickPhone('');
       setQuickAddress('');
       setQuickPin('');
-      const pinMsg = created._assignedPin ? ` · Viewer PIN: ${created._assignedPin}` : '';
-      notify?.('success', `Added ${created.name} (${created.id})${pinMsg}`);
+      const loginEmail = buildCustomerViewerEmail(created.name, created.id);
+      const pinMsg = created._assignedPin ? ` / ${created._assignedPin}` : '';
+      notify?.('success', `Added ${created.name} (${created.id}) · Login: ${loginEmail}${pinMsg}`);
     } catch (err) {
       notify?.('error', err.message || 'Could not add customer');
     } finally {
@@ -361,7 +369,12 @@ export default function CustomerManagementPage({
                           </span>
                           <div>
                             <p className="font-bold text-[#FAF6EE]">{c.name}</p>
-                            <p className="text-[11px] text-[#FAF6EE]/55">{c.id}</p>
+                            <p className="text-[11px] text-[#FAF6EE]/55">
+                              {c.id} ·{' '}
+                              <span className="font-semibold text-[#F2B830]">
+                                {buildCustomerViewerEmail(c.name, c.id)}
+                              </span>
+                            </p>
                           </div>
                         </div>
                       </td>
@@ -557,15 +570,22 @@ export default function CustomerManagementPage({
                       onChange={(e) => setForm((f) => ({ ...f, pin: e.target.value }))}
                       placeholder={
                         modalMode === 'add'
-                          ? 'Min 4 chars (leave blank for default PIN)'
-                          : 'Leave blank to keep current PIN'
+                          ? 'Leave blank for default: viewerSD@123'
+                          : 'Leave blank to keep current password'
                       }
                       className="w-full rounded-xl border border-white/15 bg-black/35 px-3.5 py-2.5 text-sm text-[#FAF6EE] focus:border-[#F2B830] focus:outline-none"
                     />
-                    <p className="mt-1 text-[11px] text-[#FAF6EE]/55">
-                      Customer signs in with their Customer ID (e.g. {editingId || 'SD-106'}) or
-                      Phone + this PIN to view only their own records.
-                    </p>
+                    <div className="mt-2 rounded-xl border border-[#F2B830]/25 bg-black/25 px-3 py-2 text-[11px] text-[#FAF6EE]/80">
+                      <p>
+                        <span className="font-bold text-[#F2B830]">Login Mail:</span>{' '}
+                        {buildCustomerViewerEmail(form.name, editingId || 'customer')}
+                      </p>
+                      <p className="mt-0.5">
+                        <span className="font-bold text-[#F2B830]">Password:</span>{' '}
+                        {form.pin.trim() ||
+                          (modalMode === 'add' ? 'viewerSD@123' : 'Current (default: viewerSD@123)')}
+                      </p>
+                    </div>
                   </div>
 
                   <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5">

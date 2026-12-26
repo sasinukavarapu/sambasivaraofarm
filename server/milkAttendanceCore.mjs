@@ -353,6 +353,19 @@ function checkRateLimit(bucketMap, key, maxHits, windowMs) {
   return { allowed: true, remaining: Math.max(0, maxHits - valid.length), retryAfterSec: 0, limit: maxHits };
 }
 
+const DEFAULT_CUSTOMER_PASSWORD = 'viewerSD@123';
+
+export function buildCustomerViewerEmail(name, fallbackId = 'customer') {
+  const slug = String(name ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '');
+  return `${slug || String(fallbackId || 'customer').toLowerCase()}@SDviewer`;
+}
+
+function getDefaultCustomerPin() {
+  return sanitizeText(process.env.MILK_DEFAULT_CUSTOMER_PIN || '', 32) || DEFAULT_CUSTOMER_PASSWORD;
+}
+
 function computeCredFingerprint(email, pass, secret) {
   return crypto.createHmac('sha256', secret).update(`${email}:${pass}`).digest('hex');
 }
@@ -371,7 +384,8 @@ function buildAuthUsersFromEnv(customers, tokenSecret) {
     throw err;
   }
 
-  const custPin = process.env.MILK_DEFAULT_CUSTOMER_PIN || crypto.randomInt(100000, 999999).toString();
+  const custPin = getDefaultCustomerPin();
+  const defaultPinFp = computeCredFingerprint('default-cust', custPin, tokenSecret);
   const users = [
     {
       id: 'USR-ADMIN',
@@ -399,8 +413,10 @@ function buildAuthUsersFromEnv(customers, tokenSecret) {
       role: 'viewer',
       name: c.name,
       customerId: c.id,
-      email: `${c.id.toLowerCase()}@member.sambasiva.local`,
+      email: buildCustomerViewerEmail(c.name, c.id).toLowerCase(),
       passwordHash: hashPassword(custPin),
+      usesDefaultPin: true,
+      defaultPinFingerprint: defaultPinFp,
       createdAt: new Date().toISOString(),
     });
   }
@@ -521,26 +537,46 @@ export function createMilkAttendanceHandler() {
       }
     }
 
-    const defaultPin = process.env.MILK_DEFAULT_CUSTOMER_PIN || crypto.randomInt(100000, 999999).toString();
-    const existingCustIds = new Set(
-      existing.users
-        .filter((u) => u.customerId)
-        .map((u) => String(u.customerId).toUpperCase())
-    );
+    const defaultPin = getDefaultCustomerPin();
+    const defaultPinFp = computeCredFingerprint('default-cust', defaultPin, tokenSecret);
+    const userByCustId = new Map();
+    for (const u of existing.users) {
+      if (u.customerId) userByCustId.set(String(u.customerId).toUpperCase(), u);
+    }
+
     for (const c of customersFallback || []) {
       const cid = String(c.id || '').toUpperCase();
-      if (!cid || existingCustIds.has(cid)) continue;
-      existingCustIds.add(cid);
-      existing.users.push({
-        id: `USR-${c.id}`,
-        role: 'viewer',
-        name: c.name,
-        customerId: c.id,
-        email: `${c.id.toLowerCase()}@member.sambasiva.local`,
-        passwordHash: hashPassword(defaultPin),
-        createdAt: new Date().toISOString(),
-      });
-      updated = true;
+      if (!cid) continue;
+      const expectedEmail = buildCustomerViewerEmail(c.name, c.id).toLowerCase();
+      const existingUser = userByCustId.get(cid);
+      if (!existingUser) {
+        const entry = {
+          id: `USR-${c.id}`,
+          role: 'viewer',
+          name: c.name,
+          customerId: c.id,
+          email: expectedEmail,
+          passwordHash: hashPassword(defaultPin),
+          usesDefaultPin: true,
+          defaultPinFingerprint: defaultPinFp,
+          createdAt: new Date().toISOString(),
+        };
+        existing.users.push(entry);
+        userByCustId.set(cid, entry);
+        updated = true;
+      } else {
+        if (existingUser.email !== expectedEmail || existingUser.name !== c.name) {
+          existingUser.email = expectedEmail;
+          existingUser.name = c.name;
+          updated = true;
+        }
+        if (existingUser.usesDefaultPin !== false && existingUser.defaultPinFingerprint !== defaultPinFp) {
+          existingUser.passwordHash = hashPassword(defaultPin);
+          existingUser.usesDefaultPin = true;
+          existingUser.defaultPinFingerprint = defaultPinFp;
+          updated = true;
+        }
+      }
     }
 
     if (updated) {
@@ -558,22 +594,43 @@ export function createMilkAttendanceHandler() {
     return Array.from(map.values());
   }
 
-  async function upsertCustomerAuth(authDb, customerId, name, rawPin) {
-    const pin = sanitizeText(rawPin || '', 32) || process.env.MILK_DEFAULT_CUSTOMER_PIN || crypto.randomInt(100000, 999999).toString();
+  async function upsertCustomerAuth(authDb, customerId, name, rawPin, tokenSecret = '') {
+    const customPin = sanitizeText(rawPin || '', 32);
+    const defaultPin = getDefaultCustomerPin();
+    const defaultPinFp = tokenSecret ? computeCredFingerprint('default-cust', defaultPin, tokenSecret) : '';
     const idx = authDb.users.findIndex((u) => (u.customerId || '').toUpperCase() === customerId.toUpperCase());
+    const prev = idx >= 0 ? authDb.users[idx] : null;
+    const expectedEmail = buildCustomerViewerEmail(name, customerId).toLowerCase();
+
+    let nextPasswordHash = prev?.passwordHash;
+    let usesDefaultPin = prev?.usesDefaultPin !== false;
+    let pinForReturn = defaultPin;
+
+    if (customPin.length >= 4) {
+      nextPasswordHash = hashPassword(customPin);
+      usesDefaultPin = false;
+      pinForReturn = customPin;
+    } else if (!nextPasswordHash) {
+      nextPasswordHash = hashPassword(defaultPin);
+      usesDefaultPin = true;
+      pinForReturn = defaultPin;
+    }
+
     const entry = {
       id: `USR-${customerId}`,
       role: 'viewer',
       name,
       customerId,
-      email: `${customerId.toLowerCase()}@member.sambasiva.local`,
-      passwordHash: hashPassword(pin),
-      createdAt: new Date().toISOString(),
+      email: expectedEmail,
+      passwordHash: nextPasswordHash,
+      usesDefaultPin,
+      ...(usesDefaultPin && defaultPinFp ? { defaultPinFingerprint: defaultPinFp } : {}),
+      createdAt: prev?.createdAt || new Date().toISOString(),
     };
-    if (idx >= 0) authDb.users[idx] = { ...authDb.users[idx], ...entry };
+    if (idx >= 0) authDb.users[idx] = { ...prev, ...entry };
     else authDb.users.push(entry);
     await storage.writeJson('auth_db', authDb);
-    return pin;
+    return pinForReturn;
   }
 
   return async function handleRequest(req, res) {
@@ -668,19 +725,32 @@ export function createMilkAttendanceHandler() {
         }
 
         const cleanPhone = sanitizePhone(body.identifier).replace(/\s+/g, '');
-        const matchedCust = allCustomers.find(
-          (c) =>
-            c.id.toLowerCase() === cleanId ||
-            (cleanPhone && String(c.phone || '').replace(/\s+/g, '') === cleanPhone)
-        );
+        const isSdViewerEmail = cleanId.endsWith('@sdviewer');
+        const sdViewerSlug = isSdViewerEmail
+          ? cleanId.replace(/@sdviewer$/, '').replace(/[^a-z0-9]+/g, '')
+          : '';
+        const candidateCustomers = allCustomers.filter((c) => {
+          if (c.id.toLowerCase() === cleanId) return true;
+          if (cleanPhone && String(c.phone || '').replace(/\s+/g, '') === cleanPhone) return true;
+          if (isSdViewerEmail && sdViewerSlug) {
+            const custSlug = buildCustomerViewerEmail(c.name, c.id).toLowerCase().replace(/@sdviewer$/, '');
+            if (custSlug === sdViewerSlug) return true;
+          }
+          return false;
+        });
 
-        if (matchedCust) {
+        for (const matchedCust of candidateCustomers) {
           const custAuth = authDb.users.find(
             (u) => u.customerId && u.customerId.toLowerCase() === matchedCust.id.toLowerCase()
           );
           if (custAuth && verifyPassword(rawPin, custAuth.passwordHash)) {
             loginBuckets.delete(loginKey);
-            const user = { role: 'viewer', name: matchedCust.name, customerId: matchedCust.id };
+            const user = {
+              role: 'viewer',
+              name: matchedCust.name,
+              customerId: matchedCust.id,
+              email: buildCustomerViewerEmail(matchedCust.name, matchedCust.id),
+            };
             return sendJson(req, res, 200, { user, token: signHmacToken(user, secrets.tokenSecret, TOKEN_TTL_MS) }, rateMeta);
           }
         }
@@ -820,8 +890,21 @@ export function createMilkAttendanceHandler() {
         }
 
         const authDb = await readAuthDb(mergeCustomerDirectory(db.customers, portalDb.members), secrets.tokenSecret);
-        const assignedPin = await upsertCustomerAuth(authDb, id, name, body.pin);
-        return sendJson(req, res, 201, { customer, customerLogin: { customerId: id, pin: assignedPin } }, rateMeta);
+        const assignedPin = await upsertCustomerAuth(authDb, id, name, body.pin, secrets.tokenSecret);
+        return sendJson(
+          req,
+          res,
+          201,
+          {
+            customer,
+            customerLogin: {
+              customerId: id,
+              email: buildCustomerViewerEmail(name, id),
+              pin: assignedPin,
+            },
+          },
+          rateMeta
+        );
       }
 
       const custMatch = pathname.match(/^\/customers\/(SD-\d{1,6})$/i);
@@ -840,12 +923,38 @@ export function createMilkAttendanceHandler() {
           active: body.active !== undefined ? Boolean(body.active) : db.customers[idx].active,
         };
         await writeMilkDb(db, secrets.aesKey);
-        const pinText = sanitizeText(body.pin || '', 32);
-        if (pinText.length >= 4) {
-          const authDb = await readAuthDb(db.customers, secrets.tokenSecret);
-          await upsertCustomerAuth(authDb, id, db.customers[idx].name, pinText);
+
+        const portalDb = await readPortalDb(secrets.aesKey);
+        const pIdx = portalDb.members.findIndex((m) => m.id.toUpperCase() === id);
+        if (pIdx >= 0) {
+          portalDb.members[pIdx] = {
+            ...portalDb.members[pIdx],
+            name: db.customers[idx].name,
+            phone: db.customers[idx].phone,
+            route: db.customers[idx].route,
+            active: db.customers[idx].active,
+          };
+          await writePortalDb(portalDb, secrets.aesKey);
         }
-        return sendJson(req, res, 200, { customer: db.customers[idx] }, rateMeta);
+
+        const pinText = sanitizeText(body.pin || '', 32);
+        const authDb = await readAuthDb(mergeCustomerDirectory(db.customers, portalDb.members), secrets.tokenSecret);
+        if (body.name !== undefined || pinText.length >= 4) {
+          await upsertCustomerAuth(authDb, id, db.customers[idx].name, pinText.length >= 4 ? pinText : null, secrets.tokenSecret);
+        }
+        return sendJson(
+          req,
+          res,
+          200,
+          {
+            customer: db.customers[idx],
+            customerLogin: {
+              customerId: id,
+              email: buildCustomerViewerEmail(db.customers[idx].name, id),
+            },
+          },
+          rateMeta
+        );
       }
 
       if (custMatch && req.method === 'DELETE') {
@@ -1090,8 +1199,23 @@ export function createMilkAttendanceHandler() {
         }
 
         const authDb = await readAuthDb(mergeCustomerDirectory(db.customers, portalDb.members), secrets.tokenSecret);
-        const assignedPin = await upsertCustomerAuth(authDb, id, name, body.pin);
-        return sendJson(req, res, 201, { member, dateKey: todayKey, attendanceEntry: initEntry, customerLogin: { customerId: id, pin: assignedPin } }, rateMeta);
+        const assignedPin = await upsertCustomerAuth(authDb, id, name, body.pin, secrets.tokenSecret);
+        return sendJson(
+          req,
+          res,
+          201,
+          {
+            member,
+            dateKey: todayKey,
+            attendanceEntry: initEntry,
+            customerLogin: {
+              customerId: id,
+              email: buildCustomerViewerEmail(name, id),
+              pin: assignedPin,
+            },
+          },
+          rateMeta
+        );
       }
 
       const portalMemberMatch = pathname.match(/^\/portal\/members\/(SD-\d{1,6})$/i);
@@ -1113,11 +1237,37 @@ export function createMilkAttendanceHandler() {
           active: body.active !== undefined ? Boolean(body.active) : prev.active,
         };
         await writePortalDb(portalDb, secrets.aesKey);
-        if (body.pin) {
-          const authDb = await readAuthDb(db.customers, secrets.tokenSecret);
-          await upsertCustomerAuth(authDb, id, portalDb.members[idx].name, body.pin);
+
+        const cIdx = db.customers.findIndex((c) => c.id.toUpperCase() === id);
+        if (cIdx >= 0) {
+          db.customers[cIdx] = {
+            ...db.customers[cIdx],
+            name: portalDb.members[idx].name,
+            phone: portalDb.members[idx].phone,
+            route: portalDb.members[idx].route,
+            active: portalDb.members[idx].active,
+          };
+          await writeMilkDb(db, secrets.aesKey);
         }
-        return sendJson(req, res, 200, { member: portalDb.members[idx] }, rateMeta);
+
+        const pinText = sanitizeText(body.pin || '', 32);
+        if (body.name !== undefined || pinText.length >= 4) {
+          const authDb = await readAuthDb(mergeCustomerDirectory(db.customers, portalDb.members), secrets.tokenSecret);
+          await upsertCustomerAuth(authDb, id, portalDb.members[idx].name, pinText.length >= 4 ? pinText : null, secrets.tokenSecret);
+        }
+        return sendJson(
+          req,
+          res,
+          200,
+          {
+            member: portalDb.members[idx],
+            customerLogin: {
+              customerId: id,
+              email: buildCustomerViewerEmail(portalDb.members[idx].name, id),
+            },
+          },
+          rateMeta
+        );
       }
 
       if (portalMemberMatch && req.method === 'DELETE') {

@@ -1,4 +1,4 @@
-import { sanitizePhone, sanitizeText } from '../utils/sanitize';
+import { buildCustomerViewerEmail, sanitizePhone, sanitizeText } from '../utils/sanitize';
 import { loginMilkModule } from '../modules/milkAttendance/services/milkAttendanceApi';
 
 const STORAGE_KEY = 'sambasiva_dairy_attendance_v2';
@@ -280,10 +280,17 @@ export async function authenticateUser(role, identifier, pin, members) {
     }
   }
 
+  const isSdViewerEmail = cleanId.endsWith('@sdviewer');
+  const sdViewerSlug = isSdViewerEmail
+    ? cleanId.replace(/@sdviewer$/, '').replace(/[^a-z0-9]+/g, '')
+    : '';
   const matched = members.find(
     (m) =>
       m.phone.replace(/\s+/g, '') === sanitizePhone(identifier).replace(/\s+/g, '') ||
-      m.id.toLowerCase() === cleanId
+      m.id.toLowerCase() === cleanId ||
+      (isSdViewerEmail &&
+        sdViewerSlug &&
+        buildCustomerViewerEmail(m.name, m.id).toLowerCase().replace(/@sdviewer$/, '') === sdViewerSlug)
   );
   if (matched?.pinHash && (await verifyMemberPin(rawPin, matched.pinHash))) {
     return {

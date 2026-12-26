@@ -59,3 +59,13 @@ export function sanitizeSpreadsheetCell(value) {
   }
   return clean;
 }
+
+/**
+ * Derive a customer's read-only viewer login email from their name: name@SDviewer
+ */
+export function buildCustomerViewerEmail(name, fallbackId = 'customer') {
+  const slug = String(name ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '');
+  return `${slug || String(fallbackId || 'customer').toLowerCase()}@SDviewer`;
+}

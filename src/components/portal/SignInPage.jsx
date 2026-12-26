@@ -110,8 +110,8 @@ export default function SignInPage({ members, onSignIn, onBackToStore }) {
                     Customer View (Read-Only)
                   </p>
                   <p className="mt-0.5 text-[#FAF6EE]/70">
-                    Customers sign in with their Member ID or Phone to view only their own
-                    milk &amp; ghee attendance.
+                    Customers sign in with <span className="font-bold">name@SDviewer</span>, Member
+                    ID, or Phone to view only their own milk &amp; ghee attendance.
                   </p>
                 </div>
               </div>
@@ -155,7 +155,7 @@ export default function SignInPage({ members, onSignIn, onBackToStore }) {
           <form onSubmit={handleSubmit} className="mt-7 space-y-5">
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-[0.2em] text-[#F2B830]">
-                {role === 'admin' ? 'Admin Email' : 'Member ID or Phone Number'}
+                {role === 'admin' ? 'Admin Email' : 'Viewer Mail (name@SDviewer), ID, or Phone'}
               </label>
               <input
                 type="text"
@@ -165,7 +165,7 @@ export default function SignInPage({ members, onSignIn, onBackToStore }) {
                 placeholder={
                   role === 'admin'
                     ? 'admin@sambasivadairy.in'
-                    : 'e.g. SD-101 or 9848011223'
+                    : 'e.g. rameshnaidu@SDviewer or SD-101'
                 }
                 className="mt-2 w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-[#FAF6EE] placeholder:text-white/40 outline-none backdrop-blur-md transition focus:border-[#F2B830] focus:bg-white/15"
               />

@@ -22,7 +22,11 @@ import {
   hashMemberPin,
   toDateKey,
 } from '../../data/attendanceStore';
-import { sanitizePhone, sanitizeText } from '../../utils/sanitize';
+import {
+  buildCustomerViewerEmail,
+  sanitizePhone,
+  sanitizeText,
+} from '../../utils/sanitize';
 
 const STATUS_BADGE = {
   delivered: {
@@ -118,7 +122,7 @@ export default function AdminPortal({
     const milkOpt = MILK_PLAN_OPTIONS[newMilkIdx] || MILK_PLAN_OPTIONS[2] || MILK_PLAN_OPTIONS[0];
     const gheeOpt = GHEE_PLAN_OPTIONS[newGheeIdx] || GHEE_PLAN_OPTIONS[0];
     const cleanPhone = sanitizePhone(newPhone);
-    const autoPin = newPin.trim() || cleanPhone.slice(-4);
+    const autoPin = newPin.trim() || 'viewerSD@123';
     if (!autoPin || autoPin.length < 4) return;
     const pinHash = await hashMemberPin(autoPin);
     const nextId = generateNextMemberId(members);
@@ -138,7 +142,11 @@ export default function AdminPortal({
     };
 
     onAddMember(member, autoPin);
-    setNewlyCreatedBanner({ ...member, pin: 'Configured securely (hashed)' });
+    setNewlyCreatedBanner({
+      ...member,
+      loginEmail: buildCustomerViewerEmail(member.name, member.id),
+      pin: autoPin,
+    });
     setNewName('');
     setNewPhone('');
     setNewRoute('Dawn Route A');
@@ -228,15 +236,15 @@ export default function AdminPortal({
                 <CheckCircle2 className="h-5 w-5 text-emerald-400" />
                 <div className="text-sm">
                   <span className="font-bold">{newlyCreatedBanner.name}</span> added to
-                  roster! Customer Sign-In — ID:{' '}
+                  roster! Customer Sign-In — Mail:{' '}
+                  <code className="rounded bg-white/15 px-2 py-0.5 font-bold">
+                    {newlyCreatedBanner.loginEmail}
+                  </code>{' '}
+                  (or ID:{' '}
                   <code className="rounded bg-white/15 px-2 py-0.5 font-bold">
                     {newlyCreatedBanner.id}
-                  </code>{' '}
-                  or Phone:{' '}
-                  <code className="rounded bg-white/15 px-2 py-0.5 font-bold">
-                    {newlyCreatedBanner.phone}
-                  </code>{' '}
-                  · PIN:{' '}
+                  </code>
+                  ) · Password:{' '}
                   <code className="rounded bg-white/15 px-2 py-0.5 font-bold">
                     {newlyCreatedBanner.pin}
                   </code>
@@ -579,7 +587,7 @@ export default function AdminPortal({
                       type="text"
                       value={newPin}
                       onChange={(e) => setNewPin(e.target.value)}
-                      placeholder="Auto (last 4 digits) or custom"
+                      placeholder="Default: viewerSD@123"
                       className="mt-1.5 w-full rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm text-[#FAF6EE] placeholder:text-white/35 outline-none focus:border-[#F2B830]"
                     />
                   </div>
@@ -681,8 +689,8 @@ export default function AdminPortal({
                     {editingMember.name}
                   </h2>
                   <p className="text-xs text-[#FAF6EE]/65">
-                    Customer Login: {editingMember.id} / {editingMember.phone} · PIN: Protected
-                    (Hashed)
+                    Customer Login: {buildCustomerViewerEmail(editingMember.name, editingMember.id)} ·
+                    ID: {editingMember.id} · Default Password: viewerSD@123
                   </p>
                 </div>
 
