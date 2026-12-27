@@ -1,8 +1,9 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { createMilkAttendanceHandler } from './server/milkAttendanceCore.mjs';
-import { loadLocalEnv } from './server/storageAdapter.mjs';
 
 const BLOCKED_PREFIXES = ['/.env', '/server', '/.git', '/.vscode', '/package.json', '/package-lock.json'];
 
@@ -45,14 +46,33 @@ function securityHeadersPlugin() {
 }
 
 function localMilkApiPlugin() {
+  const serverDir = path.resolve(process.cwd(), 'server');
+  const coreFile = path.join(serverDir, 'milkAttendanceCore.mjs');
+  const adapterFile = path.join(serverDir, 'storageAdapter.mjs');
+
   const mountApi = (server) => {
     if (process.env.MILK_API_PROXY === 'true') return;
-    loadLocalEnv(undefined, { override: true });
-    const apiHandler = createMilkAttendanceHandler();
+    if (!fs.existsSync(coreFile) || !fs.existsSync(adapterFile)) return;
+
+    let handlerPromise = null;
+    const getHandler = () => {
+      if (!handlerPromise) {
+        handlerPromise = (async () => {
+          const adapterMod = await import(pathToFileURL(adapterFile).href);
+          const coreMod = await import(pathToFileURL(coreFile).href);
+          adapterMod.loadLocalEnv(undefined, { override: true });
+          return coreMod.createMilkAttendanceHandler();
+        })();
+      }
+      return handlerPromise;
+    };
+
     server.middlewares.use((req, res, next) => {
       const cleanUrl = (req.url || '/').split('?')[0];
       if (cleanUrl === '/api/milk-attendance' || cleanUrl.startsWith('/api/milk-attendance/')) {
-        Promise.resolve(apiHandler(req, res)).catch(next);
+        getHandler()
+          .then((apiHandler) => apiHandler(req, res))
+          .catch(next);
         return;
       }
       next();
